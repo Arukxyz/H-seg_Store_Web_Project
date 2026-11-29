@@ -9,6 +9,8 @@
                  donaciones List<DonacionVista> (tipo, unidades, producto, estado [etiqueta, paso 0-3],
                  comunidad, ong, fechaDespacho, fechaEntrega)
     noEncontrado boolean (variante "Código no encontrado")
+    tokenInvalido boolean: el QR traía un ?token= vencido, alterado o firmado con una clave
+                 anterior (p. ej. tras cambiar JWT_SECRET); se pide el código impreso en la boleta
   La línea de tiempo usa EstadoDonacion: En espera de pago → Pendiente de asignar → Lote asignado → Entregada.
 
   Usa los estilos compartidos de Nosotros (nosotros.css: tarjeta del resultado y aparición
@@ -67,9 +69,16 @@
 
                 <!-- Alerta para código no encontrado -->
                 <!-- Aviso ámbar de la paleta, junto al campo -->
-                <div th:if="${noEncontrado}" class="hs-consulta__aviso" role="alert">
+                <div th:if="${noEncontrado and tokenInvalido == null}" class="hs-consulta__aviso" role="alert">
                     <i class="bi bi-shield-exclamation" aria-hidden="true"></i>
                     <span>No encontramos ese código. Por favor, revisa tu boleta.</span>
+                </div>
+                <!-- QR con token que ya no vale (vencido o de una clave anterior): la boleta sigue
+                     consultándose con su código impreso -->
+                <div th:if="${tokenInvalido}" class="hs-consulta__aviso" role="alert">
+                    <i class="bi bi-qr-code" aria-hidden="true"></i>
+                    <span>Este código QR ya no es válido. Escribe el número de tu boleta (por ejemplo,
+                        WEB-000110) para ver tu impacto.</span>
                 </div>
 
                 <!-- pistas de lo que se verá al consultar (los mismos datos del resultado: tipo de

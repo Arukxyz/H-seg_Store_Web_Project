@@ -25,6 +25,17 @@ Credenciales del **Session pooler** (puerto 5432) de Supabase, por una de estas 
 1. Variables de entorno `DB_URL`, `DB_USER`, `DB_PASSWORD` (las mismas del escritorio), o
 2. Copiar `src/main/resources/application-local.properties.example` a `application-local.properties` (ignorado por git) y completar la contraseña. Se carga siempre, también con el botón Run del IDE; `mvn spring-boot:run` además activa el perfil `dev` (SQL visible, plantillas sin caché).
 
+Además, dos claves para firmar JWT, **obligatorias y distintas entre sí** (mínimo 32 caracteres; generar cada una con `openssl rand -base64 48`). Sin ellas, o si coinciden, la aplicación no arranca:
+
+| Variable | Propiedad | Para qué |
+|---|---|---|
+| `JWT_SECRET` | `hoseg.jwt.secret` | Token del QR de las boletas PDF (`/consulta-impacto?token=…`) |
+| `JWT_SECRET_PERSONAL` | `hoseg.jwt.personal.secret` | API del personal (`/auth/login`, `/api/**`) |
+
+Cambiar `JWT_SECRET` invalida los QR con token ya impresos: la consulta por código de boleta (`?boleta=WEB-…`) sigue funcionando.
+
+`application-local.properties` no entra en el jar (se excluye en el `pom.xml`): en producción todo llega por variables de entorno.
+
 `spring.jpa.hibernate.ddl-auto` está fijado en `validate`: Hibernate solo comprueba que las entidades coincidan con el esquema; cualquier cambio de tablas se hace con un script SQL versionado en el repositorio del escritorio.
 
 ## Ejecutar
