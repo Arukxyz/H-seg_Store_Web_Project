@@ -75,7 +75,8 @@
                         <p class="hs-nosotros__bajada hs-entrada" style="--hs-i: 3"
                             th:text="${bloques['nosotros.historia']?.cuerpo ?: 'HÖSÉG nació en Perú con una pregunta sencilla: ¿y si cada prenda de abrigo pudiera entregar calor más allá de quien la compra?'}">
                             Historia</p>
-                        <a th:href="@{${rutaConsulta}}" class="hs-btn hs-btn--primario hs-brillo hs-nosotros__boton hs-entrada" style="--hs-i: 4">
+                        <a th:href="@{${rutaConsulta}}"
+                            class="hs-btn hs-btn--primario hs-brillo hs-nosotros__boton hs-entrada" style="--hs-i: 4">
                             Consulta el impacto de tu compra <i class="bi bi-arrow-right" aria-hidden="true"></i>
                         </a>
                     </div>
@@ -213,42 +214,69 @@
                 <div class="hs-locales" data-locales>
                     <!-- Abanico (≥ 768 px); locales.js lo muestra -->
                     <div class="hs-abanico" role="group" aria-label="Elige un local" hidden data-locales-abanico
-                         th:style="|--n: ${#lists.size(locales)}|">
+                        th:style="|--n: ${#lists.size(locales)}|">
                         <button type="button" class="hs-abanico__carta" th:each="l, n : ${locales}"
-                                th:style="|--i: ${n.index}|" th:attr="data-local=${l.clave()}"
-                                th:aria-pressed="${n.first}" th:aria-controls="|local-${l.clave()}|">
+                            th:style="|--i: ${n.index}|" th:attr="data-local=${l.clave()}" th:aria-pressed="${n.first}"
+                            th:aria-controls="|local-${l.clave()}|">
                             <span class="hs-abanico__foto">
-                                <i class="bi" th:classappend="${l.esCafe()} ? 'bi-cup-hot' : 'bi-shop'" aria-hidden="true"></i>
-                                <img th:src="@{|/images/locales/${l.clave()}.jpg|}" alt="" loading="lazy" onerror="this.remove()">
+                                <i class="bi" th:classappend="${l.esCafe()} ? 'bi-cup-hot' : 'bi-shop'"
+                                    aria-hidden="true"></i>
+                                <img th:src="@{|/images/locales/${l.clave()}.jpg|}" alt="" loading="lazy"
+                                    onerror="this.remove()">
                             </span>
                             <span class="hs-abanico__nombre" th:text="${l.nombre}">Hoseg House</span>
                         </button>
                     </div>
 
                     <!-- Píldoras (< 768 px); locales.js las muestra -->
-                    <div class="hs-locales__pildoras" role="group" aria-label="Elige un local" hidden data-locales-pildoras>
+                    <div class="hs-locales__pildoras" role="group" aria-label="Elige un local" hidden
+                        data-locales-pildoras>
                         <button type="button" class="hs-locales__pildora" th:each="l, n : ${locales}"
-                                th:attr="data-local=${l.clave()}" th:aria-pressed="${n.first}"
-                                th:aria-controls="|local-${l.clave()}|" th:text="${l.nombre}">Hoseg House</button>
+                            th:attr="data-local=${l.clave()}" th:aria-pressed="${n.first}"
+                            th:aria-controls="|local-${l.clave()}|" th:text="${l.nombre}">Hoseg House</button>
                     </div>
 
                     <!-- Datos de cada local. Con JS solo se ve el elegido -->
                     <div class="hs-locales__fichas" aria-live="polite">
                         <article class="hs-ficha-local" th:each="l : ${locales}" th:id="|local-${l.clave()}|"
-                                 th:attr="data-ficha=${l.clave()}">
+                            th:attr="data-ficha=${l.clave()}">
                             <div class="hs-ficha-local__foto" aria-hidden="true">
                                 <i class="bi" th:classappend="${l.esCafe()} ? 'bi-cup-hot' : 'bi-shop'"></i>
-                                <img th:src="@{|/images/locales/${l.clave()}.jpg|}" alt="" loading="lazy" onerror="this.remove()">
+                                <img th:src="@{|/images/locales/${l.clave()}.jpg|}" alt="" loading="lazy"
+                                    onerror="this.remove()">
                             </div>
                             <div class="hs-ficha-local__cuerpo">
-                                <span class="hs-ficha-local__tipo" th:text="${l.esCafe()} ? 'Höség Café' : 'Tienda HÖSÉG'">Tienda HÖSÉG</span>
+                                <span class="hs-ficha-local__tipo"
+                                    th:text="${l.esCafe()} ? 'Höség Café' : 'Tienda HÖSÉG'">Tienda HÖSÉG</span>
                                 <h3 class="hs-ficha-local__nombre" th:text="${l.nombre}">Hoseg House</h3>
-                                <p class="hs-ficha-local__dato"><i class="bi bi-geo-alt" aria-hidden="true"></i><span th:text="${l.direccion}">Dirección</span></p>
-                                <p class="hs-ficha-local__dato" th:if="${l.horario}"><i class="bi bi-clock" aria-hidden="true"></i><span th:text="${l.horario}">Horario</span></p>
-                                <p class="hs-ficha-local__dato" th:if="${l.telefono}"><i class="bi bi-telephone" aria-hidden="true"></i><span th:text="${l.telefono}">999 999 999</span></p>
+                                <p class="hs-ficha-local__dato"><i class="bi bi-geo-alt" aria-hidden="true"></i><span
+                                        th:text="${l.direccion}">Dirección</span></p>
+                                <p class="hs-ficha-local__dato" th:if="${l.horario}"><i class="bi bi-clock"
+                                        aria-hidden="true"></i><span th:text="${l.horario}">Horario</span></p>
+                                <p class="hs-ficha-local__dato" th:if="${l.telefono}"><i class="bi bi-telephone"
+                                        aria-hidden="true"></i><span th:text="${l.telefono}">999 999 999</span></p>
                                 <a th:if="${l.urlMapa}" th:href="${l.urlMapa}" target="_blank" rel="noopener"
-                                   class="hs-enlace-flecha">Cómo llegar <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                                    class="hs-enlace-flecha">Cómo llegar <i class="bi bi-arrow-right"
+                                        aria-hidden="true"></i></a>
                             </div>
+                            <div class="hs-ficha-local__mapa">
+                                <iframe th:if="${l.clave() == 'hoseg-cafe-cusco'}" src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3879.294377037511!2d-71.9807361!3d-13.517517400000001!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x916dd7dc9ae702e5%3A0x7e63a41a84e3c6a6!2sHoseg%20cafe.%20Artisanal%20High-Quality%20Coffee.%20For%20Every%20Coffee%20You%20Buy%20We%20Plant%20a%20Tree%20in%20Cusco!5e0!3m2!1ses!2spe!4v1795930233036!5m2!1ses!2sp"
+                                    title="Mapa de Höség Café Cusco" loading="lazy"
+                                    referrerpolicy="no-referrer-when-downgrade"></iframe>
+
+                                <iframe th:if="${l.clave() == 'hoseg-house'}" src="https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d124826.48374408396!2d-77.1707865!3d-12.1239444!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x9105c9004f40170d%3A0x3d2398afc7dcc6d6!2sHoseg%20House!5e0!3m2!1ses!2spe!4v1795931026333!5m2!1ses!2spe"
+                                    title="Mapa de Hoseg House" loading="lazy"
+                                    referrerpolicy="no-referrer-when-downgrade"></iframe>
+
+                                <iframe th:if="${l.clave() == 'hoseg-larcomar'}" src="https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d124826.48374408396!2d-77.1707865!3d-12.1239444!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x9105b734fc81c8b5%3A0x6cf0c5fcd0115040!2sHoseg%20Larcomar!5e0!3m2!1ses!2spe!4v1795930964965!5m2!1ses!2spe"
+                                    title="Mapa de Hoseg Larcomar" loading="lazy"
+                                    referrerpolicy="no-referrer-when-downgrade"></iframe>
+
+                                <iframe th:if="${l.clave() == 'hoseg-marriott-lima'}" src="https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d3900.714133978!2d-77.03144037711232!3d-12.131701298502097!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x9105b7005c6fba13%3A0xc4a17d85c009c508!2sHoseg%20Marriott%20Lima!5e0!3m2!1ses!2spe!4v1795930893187!5m2!1ses!2spe"
+                                    title="Mapa de Hoseg Marriott Lima" loading="lazy"
+                                    referrerpolicy="no-referrer-when-downgrade"></iframe>
+                            </div>
+
                         </article>
                     </div>
                 </div>
@@ -268,7 +296,7 @@
                 </div>
                 <div class="hs-galeria-evidencia">
                     <figure class="hs-evidencia" th:each="f, n : ${evidencias}" data-revelar="escala"
-                            th:style="|--hs-i: ${n.index % 6}|">
+                        th:style="|--hs-i: ${n.index % 6}|">
                         <a class="hs-evidencia__enlace" th:href="@{${f.url}}" target="_blank" rel="noopener">
                             <img th:src="@{${f.url}}" th:alt="${f.pie}" loading="lazy">
                         </a>
