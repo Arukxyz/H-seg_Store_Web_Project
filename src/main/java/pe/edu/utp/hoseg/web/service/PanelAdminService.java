@@ -2,22 +2,30 @@ package pe.edu.utp.hoseg.web.service;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import pe.edu.utp.hoseg.web.dto.DatosPanel;
+import pe.edu.utp.hoseg.web.dto.GraficosPanel;
 import pe.edu.utp.hoseg.web.dto.IndicadoresPanel;
 import pe.edu.utp.hoseg.web.dto.PedidoAdmin;
 import pe.edu.utp.hoseg.web.model.Envio;
+import pe.edu.utp.hoseg.web.model.EstadoEnvio;
 import pe.edu.utp.hoseg.web.model.EstadoVenta;
 import pe.edu.utp.hoseg.web.model.OrigenVenta;
+import pe.edu.utp.hoseg.web.model.TipoEnvio;
 import pe.edu.utp.hoseg.web.model.Venta;
 import pe.edu.utp.hoseg.web.repository.DonacionRepository;
 import pe.edu.utp.hoseg.web.repository.EnvioRepository;
 import pe.edu.utp.hoseg.web.repository.VentaRepository;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -31,6 +39,10 @@ import java.util.stream.Collectors;
 public class PanelAdminService {
 
     public static final ZoneId LIMA = ZoneId.of("America/Lima");
+
+    /** Días con ventas que muestra el gráfico de barras, para que nunca se amontone. */
+    public static final int DIAS_GRAFICO = 7;
+    private static final DateTimeFormatter DIA_MES = DateTimeFormatter.ofPattern("dd/MM");
 
     private final VentaRepository ventaRepository;
     private final EnvioRepository envioRepository;
@@ -79,6 +91,60 @@ public class PanelAdminService {
                     v.getFecha(), v.getTotal(), e == null ? BigDecimal.ZERO : e.getCosto(), v.getEstado(),
                     e == null ? null : e.getTipo(), e == null ? null : e.getEstado());
         }).toList();
+    }
+
+    /** Tarjetas y gráficos juntos: lo que el panel vuelve a pedir para actualizarse solo. */
+    public DatosPanel datos(LocalDate desde, LocalDate hasta) {
+        return DatosPanel.de(indicadores(desde, hasta), graficos(pedidos(desde, hasta)));
+    }
+
+    /**
+     * Series de los gráficos a partir de los pedidos del periodo: estados, ventas pagadas por
+     * día (hora de Lima, los {@value #DIAS_GRAFICO} días con ventas más recientes), modalidad
+     * de entrega y cumplimiento. Un pedido PAGADO cuenta "en proceso" hasta que su envío
+     * llega a ENTREGADO.
+     */
+    public GraficosPanel graficos(List<PedidoAdmin> pedidos) {
+        long pagados = 0;
+        long pendientes = 0;
+        long anulados = 0;
+        long delivery = 0;
+        long recojo = 0;
+        long entregados = 0;
+        long enProceso = 0;
+        BigDecimal sumaPagados = BigDecimal.ZERO;
+        TreeMap<LocalDate, BigDecimal> ventasPorDia = new TreeMap<>();
+
+        for (PedidoAdmin p : pedidos) {
+            switch (p.estado()) {
+                case PAGADO -> {
+                    pagados++;
+                    sumaPagados = sumaPagados.add(p.total());
+                    ventasPorDia.merge(p.fecha().atZoneSameInstant(LIMA).toLocalDate(), p.total(), BigDecimal::add);
+                }
+                case PENDIENTE -> pendientes++;
+                case ANULADO -> anulados++;
+            }
+            if (p.tipoEnvio() == TipoEnvio.DELIVERY) {
+                delivery++;
+            } else if (p.tipoEnvio() == TipoEnvio.RECOJO_TIENDA) {
+                recojo++;
+            }
+            if (p.estadoEnvio() == EstadoEnvio.ENTREGADO) {
+                entregados++;
+            } else if (p.estado() == EstadoVenta.PAGADO) {
+                enProceso++;
+            }
+        }
+
+        List<LocalDate> dias = new ArrayList<>(ventasPorDia.keySet());
+        List<LocalDate> recientes = dias.subList(Math.max(0, dias.size() - DIAS_GRAFICO), dias.size());
+        BigDecimal ticket = pagados == 0 ? BigDecimal.ZERO
+                : sumaPagados.divide(BigDecimal.valueOf(pagados), 2, RoundingMode.HALF_UP);
+        return new GraficosPanel(
+                recientes.stream().map(DIA_MES::format).toList(),
+                recientes.stream().map(ventasPorDia::get).toList(),
+                ticket, pagados, pendientes, anulados, delivery, recojo, entregados, enProceso);
     }
 
     private static OffsetDateTime inicioDe(LocalDate dia) {

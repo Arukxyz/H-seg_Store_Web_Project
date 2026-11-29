@@ -470,11 +470,28 @@ class VistasTest {
                 2, 3, new BigDecimal("1500.00"), new ImpactoCompra(4, 5), 1, 0));
         when(panelAdminService.pedidos(any(), any())).thenReturn(List.of(new PedidoAdmin("WEB-000113", "Ana Torres", AHORA,
                 new BigDecimal("259.90"), BigDecimal.ZERO, EstadoVenta.PENDIENTE, TipoEnvio.RECOJO_TIENDA, EstadoEnvio.PENDIENTE)));
-        // El panel no lista los pedidos: solo los deja como datos para los gráficos
+        GraficosPanel graficos = new GraficosPanel(List.of("23/10"), List.of(new BigDecimal("1500.00")),
+                new BigDecimal("750.00"), 2, 1, 0, 1, 2, 0, 2);
+        when(panelAdminService.graficos(any())).thenReturn(graficos);
+        // El panel no lista los pedidos: deja las series de los gráficos como JSON y se actualiza solo
         mvc.perform(get("/admin/panel").with(admin)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Admin Höség")))
-                .andExpect(content().string(containsString("data-pedido")))
+                .andExpect(content().string(containsString("id=\"datos-graficos\"")))
+                .andExpect(content().string(containsString("\"ticketPromedio\":750.00")))
+                .andExpect(content().string(containsString("S/ 750.00")))
+                .andExpect(content().string(containsString("data-url-datos=\"/admin/panel/datos?desde=")))
+                .andExpect(content().string(containsString("data-kpi=\"pendientesDePago\"")))
                 .andExpect(content().string(not(containsString("WEB-000113"))));
+        // Lo que consulta cada pocos segundos: tarjetas y gráficos en JSON
+        when(panelAdminService.datos(any(LocalDate.class), any(LocalDate.class))).thenReturn(DatosPanel.de(
+                new IndicadoresPanel(2, 3, new BigDecimal("1500.00"), new ImpactoCompra(4, 5), 1, 0), graficos));
+        mvc.perform(get("/admin/panel/datos").with(admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pendientesDePago").value(3))
+                .andExpect(jsonPath("$.impacto").value("4 abrigos + 5 árboles"))
+                .andExpect(jsonPath("$.graficos.fechas[0]").value("23/10"))
+                .andExpect(jsonPath("$.graficos.enProceso").value(2));
+        mvc.perform(get("/admin/panel/datos").with(user(ANA))).andExpect(status().isForbidden());
         // La tabla vive en su propia pantalla, con el mismo rango de fechas (aunque llegue invertido)
         mvc.perform(get("/admin/pedidos").param("desde", "2026-10-23").param("hasta", "2026-10-01").with(admin))
                 .andExpect(status().isOk())

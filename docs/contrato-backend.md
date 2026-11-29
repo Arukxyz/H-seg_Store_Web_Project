@@ -171,7 +171,9 @@ Se entra con los usuarios **ADMINISTRADOR** del escritorio (tabla `usuario`), co
 - **Panel:** solo consulta, **sin botones de confirmar ni anular** (eso es del escritorio).
   - `desde` y `hasta`: por defecto, del 1 del mes a hoy.
   - `indicadores`: `pedidosHoy`, `pendientesDePago`, `montoVendido`, `impactoGenerado`, `mensajesNuevos`, `reclamosSinResponder`.
-  - `pedidos`: `codigoComprobante`, `cliente`, `fecha`, `total`, `costoEnvio`, `estado`, `tipoEnvio`, `estadoEnvio`.
+  - `graficos` (GraficosPanel): `fechas` y `ventas` (hasta 7 días con ventas pagadas, hora de Lima), `ticketPromedio`, `pagados`, `pendientes`, `anulados`, `delivery`, `recojo`, `entregados`, `enProceso`. La vista lo deja como JSON en `#datos-graficos`.
+  - **En vivo:** `panel-charts.js` consulta `GET /admin/panel/datos?desde=…&hasta=…` (JSON `DatosPanel`: las cifras de las tarjetas, `impacto` como texto y `graficos`) cada 15 s y actualiza tarjetas `[data-kpi]` y gráficos con animación, sin recargar. Se pausa con la pestaña oculta.
+  - La tabla de pedidos (`pedidos`: `codigoComprobante`, `cliente`, `fecha`, `total`, `costoEnvio`, `estado`, `tipoEnvio`, `estadoEnvio`) está en `/admin/pedidos`.
 - **Catálogo:** `productos` (una fila por talla, con el stock en solo lectura), `destacados`, `maxDestacados` (8) y `vistaPrevia` (el carrusel).
   - `POST /admin/catalogo/{codigo}/visible?visible=…` cambia la visibilidad por talla.
   - `POST /admin/catalogo/{codigo}/destacado?destacado=…` marca o desmarca el modelo entero. Al pasar de 8 vuelve con flash `error`.

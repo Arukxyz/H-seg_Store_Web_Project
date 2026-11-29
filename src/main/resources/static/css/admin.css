@@ -3551,3 +3551,73 @@ body:has(.hs-admin-page)
         max-width: none;
     }
 }
+
+/* ---------- Panel en vivo (panel-charts.js) ----------------------------
+   "En vivo · actualizado 18:45:20" bajo el título, con un punto que late.
+   La tarjeta cuya cifra cambió destaca un momento (solo transform y opacity). */
+.hs-panel-vivo {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 0 0;
+    color: var(--hs-muted);
+    font-size: 0.8125rem;
+}
+
+.hs-panel-vivo__punto {
+    position: relative;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--hs-sage);
+}
+
+.hs-panel-vivo__punto::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--hs-sage);
+    animation: hsPanelPulso 2s var(--hs-ease) infinite;
+}
+
+.hs-panel-vivo.is-pausado .hs-panel-vivo__punto,
+.hs-panel-vivo.is-pausado .hs-panel-vivo__punto::after {
+    background: var(--hs-amber);
+}
+
+.hs-panel-vivo.is-pausado .hs-panel-vivo__punto::after {
+    animation: none;
+}
+
+@keyframes hsPanelPulso {
+    0%   { opacity: 0.7; transform: scale(1); }
+    100% { opacity: 0;   transform: scale(2.6); }
+}
+
+/* El destello va en la cifra, no en la tarjeta: la tarjeta ya usa `animation` para su
+   entrada (opacity 0 → 1 con forwards) y reemplazarla la dejaría invisible. */
+@keyframes hsPanelCifra {
+    0%   { opacity: 0.35; transform: scale(1); }
+    35%  { opacity: 1;    transform: scale(1.08); }
+    100% { opacity: 1;    transform: scale(1); }
+}
+
+.hs-metric strong,
+#kpi-ticket-promedio {
+    display: inline-block;
+    transform-origin: left center;
+}
+
+.is-actualizado > strong,
+#kpi-ticket-promedio.is-actualizado {
+    animation: hsPanelCifra 0.7s var(--hs-ease-seda);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hs-panel-vivo__punto::after,
+    .is-actualizado > strong,
+    #kpi-ticket-promedio.is-actualizado {
+        animation: none;
+    }
+}
