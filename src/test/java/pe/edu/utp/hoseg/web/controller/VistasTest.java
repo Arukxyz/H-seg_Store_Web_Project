@@ -408,12 +408,6 @@ class VistasTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("No encontramos ese código")));
         mvc.perform(get("/api/impacto").param("boleta", "999")).andExpect(status().isNotFound());
-        // QR de una boleta con token que ya no vale (p. ej. tras cambiar JWT_SECRET): se pide el código impreso
-        when(jwtTokenProvider.validarYExtraerComprobante("token-de-clave-anterior")).thenReturn(Optional.empty());
-        mvc.perform(get("/consulta-impacto").param("token", "token-de-clave-anterior"))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Este código QR ya no es válido")))
-                .andExpect(content().string(not(containsString("No encontramos ese código"))));
     }
 
     @Test

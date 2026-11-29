@@ -283,7 +283,7 @@ Son las que evitan que un sistema corrompa los datos del otro.
 | Formularios | Token CSRF en todo `POST`; validación en DTOs (`@NotBlank`, `@Email`, `@Size`) | Validación centralizada en `util.Validador` |
 | Clientes históricos | Los cargados por la semilla no tienen contraseña: deben registrarse con su mismo email | — |
 
-**Credenciales fuera del repositorio.** Ninguna contraseña de base de datos ni clave de firma se versiona. Web: variables de entorno `DB_URL`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET` (QR de boletas) y `JWT_SECRET_PERSONAL` (API del personal, distinta de la anterior) o `application-local.properties`, que no se empaqueta en el jar. Escritorio: las mismas variables o `config.properties`. Ambos archivos están en `.gitignore`.
+**Credenciales fuera del repositorio.** Ninguna contraseña de base de datos se versiona. Web: variables de entorno `DB_URL`, `DB_USER`, `DB_PASSWORD` o `application-local.properties`. Escritorio: las mismas variables o `config.properties`. Ambos archivos están en `.gitignore`.
 
 ## 8. Configuración y ejecución
 
