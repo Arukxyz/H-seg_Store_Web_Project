@@ -38,31 +38,6 @@ import java.util.stream.Collectors;
 @EnableWebSecurity
 public class SecurityConfig {
 
-    /**
-     * Content-Security-Policy de todas las páginas (SEG-07). Lo que no está aquí, el
-     * navegador no lo carga ni lo ejecuta, aunque alguien logre inyectar HTML.
-     * <ul>
-     *   <li>script-src 'self': solo los .js del portal y sus WebJars (Bootstrap, Chart.js). Sin
-     *       scripts en línea ni atributos on*: el código va en static/js/.</li>
-     *   <li>style-src 'unsafe-inline': las plantillas usan atributos style="--hs-i: n" (cascadas
-     *       de animación) y medidas puntuales; no hay bloques &lt;style&gt;.</li>
-     *   <li>img-src https: y data:: las fotos de producto (producto.url_imagen) y las que se
-     *       ponen desde el panel pueden estar en otro dominio; Bootstrap usa SVG en data:.</li>
-     *   <li>frame-ancestors 'none': el portal no se puede incrustar en otro sitio (clickjacking).</li>
-     * </ul>
-     */
-    static final String POLITICA_CSP = String.join("; ",
-            "default-src 'self'",
-            "script-src 'self'",
-            "style-src 'self' 'unsafe-inline'",
-            "img-src 'self' data: https:",
-            "font-src 'self'",
-            "connect-src 'self'",
-            "object-src 'none'",
-            "base-uri 'self'",
-            "form-action 'self'",
-            "frame-ancestors 'none'");
-
     private final BloqueoAccesoService bloqueoAccesoService;
 
     public SecurityConfig(BloqueoAccesoService bloqueoAccesoService) {
@@ -74,7 +49,6 @@ public class SecurityConfig {
     SecurityFilterChain cadenaPersonal(HttpSecurity http, UsuarioDetailsService usuarioDetailsService) throws Exception {
         http
                 .securityMatcher("/admin/**", "/logistica/**", "/gestion-impacto/**")
-                .headers(cabeceras -> cabeceras.contentSecurityPolicy(csp -> csp.policyDirectives(POLITICA_CSP)))
                 .authenticationManager(gestor(usuarioDetailsService, new Sha256ConSaltPasswordEncoder()))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/admin/login").permitAll()
@@ -101,7 +75,6 @@ public class SecurityConfig {
         SavedRequestAwareAuthenticationSuccessHandler volverADondeIba = new SavedRequestAwareAuthenticationSuccessHandler();
         volverADondeIba.setDefaultTargetUrl("/");
         http
-                .headers(cabeceras -> cabeceras.contentSecurityPolicy(csp -> csp.policyDirectives(POLITICA_CSP)))
                 .authenticationManager(gestor(clienteDetailsService, codificadorContrasena))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(

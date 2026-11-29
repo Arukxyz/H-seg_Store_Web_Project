@@ -153,7 +153,7 @@
             <article th:if="${locales == null || locales.isEmpty()}" class="hs-local" data-revelar>
                 <div class="hs-local__foto" aria-hidden="true">
                     <i class="bi bi-cup-hot"></i>
-                    <img th:src="@{/images/locales/hoseg-cafe-cusco.jpg}" alt="" loading="lazy" data-si-falla="quitar">
+                    <img th:src="@{/images/locales/hoseg-cafe-cusco.jpg}" alt="" loading="lazy" onerror="this.remove()">
                 </div>
                 <div class="hs-local__cuerpo">
                     <span class="hs-local__kicker">Visítanos en Cusco</span>
@@ -170,7 +170,7 @@
             <article th:unless="${locales == null || locales.isEmpty()}" th:each="l : ${locales}" class="hs-local" data-revelar>
                 <div class="hs-local__foto" aria-hidden="true">
                     <i class="bi bi-cup-hot"></i>
-                    <img th:src="@{|/images/locales/${l.clave()}.jpg|}" alt="" loading="lazy" data-si-falla="quitar">
+                    <img th:src="@{|/images/locales/${l.clave()}.jpg|}" alt="" loading="lazy" onerror="this.remove()">
                 </div>
                 <div class="hs-local__cuerpo">
                     <span class="hs-local__kicker">Visítanos en Cusco</span>

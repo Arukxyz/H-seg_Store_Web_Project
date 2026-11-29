@@ -18,7 +18,7 @@
     <section id="inicio" class="hs-hero" data-nav="inicio">
         <img class="hs-hero__imagen"
              th:src="@{${bloques['home.banner']?.imagenUrl ?: '/images/hero-cusco.jpg'}}"
-             data-si-falla="ocultar"
+             onerror="this.hidden = true"
              alt="Paisaje altoandino de Cusco">
         <div class="hs-hero__velo" aria-hidden="true"></div>
         <div class="hs-hero__grano" aria-hidden="true"></div>
@@ -187,7 +187,7 @@
                     <div class="hs-about__marco">
                         <div class="hs-about__imagen">
                             <img th:src="@{${bloques['nosotros.historia']?.imagenUrl ?: '/images/comunidad-cusco.jpg'}}"
-                                 data-si-falla="ocultar"
+                                 onerror="this.hidden = true"
                                  alt="Alpacas en los Andes de Cusco" loading="lazy">
                         </div>
                     </div>
