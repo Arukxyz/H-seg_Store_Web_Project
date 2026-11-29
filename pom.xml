@@ -204,18 +204,6 @@
     <build>
         <finalName>${project.artifactId}</finalName>
         <plugins>
-            <!-- application-local.properties (credenciales de la base y claves JWT de cada equipo)
-                 queda en target/classes para mvn spring-boot:run y el botón Run del IDE, pero no
-                 entra en el jar: el artefacto que se despliega toma todo de variables de entorno. -->
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-jar-plugin</artifactId>
-                <configuration>
-                    <excludes>
-                        <exclude>application-local.properties</exclude>
-                    </excludes>
-                </configuration>
-            </plugin>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
