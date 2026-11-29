@@ -38,7 +38,7 @@
         <section class="hs-nosotros__hero">
             <img class="hs-nosotros__fondo"
                 th:src="@{${bloques['nosotros.historia']?.imagenUrl ?: '/images/comunidad-cusco.jpg'}}"
-                onerror="this.hidden = true" alt="Alpacas en los Andes de Cusco">
+                data-si-falla="ocultar" alt="Alpacas en los Andes de Cusco">
             <div class="hs-nosotros__velo" aria-hidden="true"></div>
             <!-- Crédito de la foto por defecto (CC BY); desaparece si el panel pone otra imagen -->
             <p class="hs-credito-foto hs-credito-foto--hero" th:if="${bloques['nosotros.historia']?.imagenUrl == null}">
@@ -219,7 +219,7 @@
                                 th:aria-pressed="${n.first}" th:aria-controls="|local-${l.clave()}|">
                             <span class="hs-abanico__foto">
                                 <i class="bi" th:classappend="${l.esCafe()} ? 'bi-cup-hot' : 'bi-shop'" aria-hidden="true"></i>
-                                <img th:src="@{|/images/locales/${l.clave()}.jpg|}" alt="" loading="lazy" onerror="this.remove()">
+                                <img th:src="@{|/images/locales/${l.clave()}.jpg|}" alt="" loading="lazy" data-si-falla="quitar">
                             </span>
                             <span class="hs-abanico__nombre" th:text="${l.nombre}">Hoseg House</span>
                         </button>
@@ -238,7 +238,7 @@
                                  th:attr="data-ficha=${l.clave()}">
                             <div class="hs-ficha-local__foto" aria-hidden="true">
                                 <i class="bi" th:classappend="${l.esCafe()} ? 'bi-cup-hot' : 'bi-shop'"></i>
-                                <img th:src="@{|/images/locales/${l.clave()}.jpg|}" alt="" loading="lazy" onerror="this.remove()">
+                                <img th:src="@{|/images/locales/${l.clave()}.jpg|}" alt="" loading="lazy" data-si-falla="quitar">
                             </div>
                             <div class="hs-ficha-local__cuerpo">
                                 <span class="hs-ficha-local__tipo" th:text="${l.esCafe()} ? 'Höség Café' : 'Tienda HÖSÉG'">Tienda HÖSÉG</span>

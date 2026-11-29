@@ -26,6 +26,8 @@
 
         <bootstrap.version>5.3.3</bootstrap.version>
         <bootstrap-icons.version>1.11.3</bootstrap-icons.version>
+        <!-- Chart.js del panel, servido por el portal (WebJar) y no desde un CDN: la CSP solo permite scripts propios (SEG-07) -->
+        <chartjs.version>4.6.2</chartjs.version>
 
         <!-- Mockito (Byte Buddy) aún no reconoce JDK posteriores a 24; sin esto los
              tests no arrancan si Maven corre con un JDK más nuevo que el 21 del proyecto. -->
@@ -99,6 +101,11 @@
             <groupId>org.webjars.npm</groupId>
             <artifactId>bootstrap-icons</artifactId>
             <version>${bootstrap-icons.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.webjars.npm</groupId>
+            <artifactId>chart.js</artifactId>
+            <version>${chartjs.version}</version>
         </dependency>
         <dependency>
             <groupId>org.webjars</groupId>

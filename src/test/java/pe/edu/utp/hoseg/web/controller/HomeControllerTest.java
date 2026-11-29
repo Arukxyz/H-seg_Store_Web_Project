@@ -30,6 +30,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Renderiza la Home con datos simulados: verifica que las plantillas compilan y muestran lo que deben. */
@@ -72,6 +73,11 @@ class HomeControllerTest {
 
         mvc.perform(get("/"))
                 .andExpect(status().isOk())
+                // CSP (SEG-07): solo scripts propios, nada incrustable
+                .andExpect(header().string("Content-Security-Policy", containsString("script-src 'self';")))
+                .andExpect(header().string("Content-Security-Policy", containsString("frame-ancestors 'none'")))
+                .andExpect(header().string("Content-Security-Policy", not(containsString("cdn.jsdelivr.net"))))
+                .andExpect(content().string(containsString("/js/antes-de-pintar.js")))
                 .andExpect(content().string(containsString("Abriga a alguien más con cada compra.")))
                 // ProductCard: nombre, precio con formato S/, tallas y badge
                 .andExpect(content().string(containsString("Casaca Älpafill Cusco")))

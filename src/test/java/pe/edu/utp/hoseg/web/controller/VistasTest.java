@@ -460,6 +460,7 @@ class VistasTest {
         mvc.perform(get("/admin/panel")).andExpect(redirectedUrlPattern("**/admin/login"));
         mvc.perform(get("/admin/panel").with(user(ANA))).andExpect(status().isForbidden());
         mvc.perform(get("/admin/login").param("sinPermiso", "")).andExpect(status().isOk())
+                .andExpect(header().string("Content-Security-Policy", containsString("script-src 'self';")))
                 .andExpect(content().string(containsString("no tiene acceso")));
     }
 

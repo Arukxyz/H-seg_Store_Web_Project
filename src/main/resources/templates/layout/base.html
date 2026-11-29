@@ -38,13 +38,9 @@
     <link rel="stylesheet" th:href="@{/css/tokens.css}">
     <link rel="stylesheet" th:href="@{/css/hoseg.css}">
     <th:block th:replace="${estilos}"/>
-    <!-- Antes de pintar: activa la aparición al entrar en pantalla (revelar.js) solo si el
-         navegador puede hacerla y no se pidió menos movimiento. Sin JS todo queda visible. -->
-    <script>
-        if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            document.documentElement.classList.add('hs-revelar');
-        }
-    </script>
+    <!-- Antes de pintar (sin defer): activa la aparición al entrar en pantalla (revelar.js) y oculta
+         las imágenes data-si-falla que no carguen. Archivo aparte: la CSP no permite scripts en línea. -->
+    <script th:src="@{/js/antes-de-pintar.js}"></script>
 </head>
 <body>
 

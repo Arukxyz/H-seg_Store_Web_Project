@@ -48,7 +48,7 @@
                                             <span class="hs-entrega__texto d-block"
                                                 th:if="${t.name() == 'RECOJO_TIENDA'}">
                                                 <select class="hs-select hs-select--compacto w-100 mt-1" th:field="*{referencia}"
-                                                    onclick="event.stopPropagation()">
+                                                    data-sin-propagar>
                                                     <option th:each="l : ${localesRecojo}"
                                                         th:value="'Recojo en ' + ${l.nombre} + ' (' + ${l.direccion} + ')'"
                                                         th:text="${l.nombre} + ' · ' + ${l.direccion}">

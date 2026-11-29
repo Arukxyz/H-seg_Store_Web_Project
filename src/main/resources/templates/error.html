@@ -74,23 +74,7 @@
             </div>
         </section>
     </main>
-    <script th:inline="javascript">
-        (function () {
-            var segundosRestantes = 8;
-            var etiqueta = document.getElementById('hs-segundos');
-            var destino = document.getElementById('hs-link-inicio').href;
-
-            var intervalo = setInterval(function () {
-                segundosRestantes -= 1;
-                if (segundosRestantes <= 0) {
-                    clearInterval(intervalo);
-                    window.location.href = destino;
-                    return;
-                }
-                etiqueta.textContent = segundosRestantes;
-            }, 1000);
-        })();
-    </script>
+    <script th:src="@{/js/redireccion-error.js}" defer></script>
 </body>
 
 </html>

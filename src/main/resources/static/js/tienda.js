@@ -254,6 +254,13 @@
         actualizar();
     }
 
+    /* ---------- Entrega: el selector de local va dentro de la tarjeta de "Recojo en tienda";
+       tocarlo no debe volver a activar la tarjeta. Antes era un onclick en línea, que la
+       Content-Security-Policy no permite. ---------- */
+    document.querySelectorAll('[data-sin-propagar]').forEach((el) => {
+        el.addEventListener('click', (e) => e.stopPropagation());
+    });
+
     /* ---------- Compra registrada: copiar el código ---------- */
     document.querySelectorAll('[data-copiar]').forEach((boton) => {
         if (!navigator.clipboard) {
