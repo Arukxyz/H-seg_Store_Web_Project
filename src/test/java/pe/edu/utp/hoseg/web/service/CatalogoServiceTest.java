@@ -138,13 +138,19 @@ class CatalogoServiceTest {
         assertThat(casaca.tallas()).containsExactly("M", "L", "XL");   // orden de talla, no alfabético
         assertThat(casaca.precio()).isEqualByComparingTo("249.90");    // el menor entre variantes
         assertThat(casaca.disponible()).isTrue();                      // basta una talla con stock
+        // "Agregar" de la tarjeta: cada talla con su código; con tallas hay que elegir
+        assertThat(casaca.variantes()).extracting(v -> v.codigo() + ":" + v.disponible())
+                .containsExactly("HSG-CAS-002:true", "HSG-CAS-001:false", "HSG-CAS-004:true");
+        assertThat(casaca.codigoDirecto()).isNull();
 
         TarjetaProducto gorro = tarjetas.get(1);
         assertThat(gorro.tallas()).containsExactly("Única");           // talla NULL se muestra como Única
         assertThat(gorro.disponible()).isFalse();
         assertThat(gorro.tipoCompromiso()).isEqualTo(TipoCompromiso.ARBOL);
+        assertThat(gorro.codigoDirecto()).isNull();                    // talla única pero agotada
 
         assertThat(tarjetas.get(2).tipoCompromiso()).isNull();         // sin compromiso: sin badge
+        assertThat(tarjetas.get(2).codigoDirecto()).isEqualTo("HSG-ACC-007");   // talla única: un toque
     }
 
     @Test

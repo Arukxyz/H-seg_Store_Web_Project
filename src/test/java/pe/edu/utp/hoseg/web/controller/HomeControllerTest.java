@@ -12,6 +12,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import pe.edu.utp.hoseg.web.dto.ResumenImpacto;
 import pe.edu.utp.hoseg.web.dto.TarjetaProducto;
+import pe.edu.utp.hoseg.web.dto.VarianteProducto;
 import pe.edu.utp.hoseg.web.model.TipoCompromiso;
 import pe.edu.utp.hoseg.web.service.CarritoService;
 import pe.edu.utp.hoseg.web.service.CatalogoService;
@@ -55,11 +56,16 @@ class HomeControllerTest {
     void laHomeEsPublicaYMuestraDestacadosImpactoYComunidades() throws Exception {
         when(catalogoService.destacados(anyInt())).thenReturn(List.of(
                 new TarjetaProducto("HSG-CAS-001", "Casaca Älpafill Cusco", "Älpafill", new BigDecimal("259.90"),
-                        TipoCompromiso.ABRIGO, List.of("M", "L", "XL"), true, null),
+                        TipoCompromiso.ABRIGO, List.of("M", "L", "XL"), true, null, List.of(
+                                new VarianteProducto("HSG-CAS-001", "M", new BigDecimal("259.90"), true, 5, false),
+                                new VarianteProducto("HSG-CAS-002", "L", new BigDecimal("259.90"), false, 0, false),
+                                new VarianteProducto("HSG-CAS-003", "XL", new BigDecimal("259.90"), true, 2, true))),
                 new TarjetaProducto("HSG-ACC-002", "Bufanda Paucartambo", "Comunidad", new BigDecimal("39.90"),
-                        TipoCompromiso.ARBOL, List.of("Única"), false, null),
+                        TipoCompromiso.ARBOL, List.of("Única"), false, null,
+                        List.of(new VarianteProducto("HSG-ACC-002", "Única", new BigDecimal("39.90"), false, 0, false))),
                 new TarjetaProducto("HSG-ACC-007", "Mochila artesanal Höség", "Urbana", new BigDecimal("1079.90"),
-                        null, List.of("Única"), true, null)));
+                        null, List.of("Única"), true, null,
+                        List.of(new VarianteProducto("HSG-ACC-007", "Única", new BigDecimal("1079.90"), true, 3, false)))));
         when(impactoService.resumen()).thenReturn(new ResumenImpacto(1248, 874, 5, 2104));
         when(impactoService.nombresComunidades()).thenReturn(List.of("Ccatca", "Layo", "Omacha"));
         when(carritoService.totalUnidades()).thenReturn(2);

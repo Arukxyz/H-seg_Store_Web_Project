@@ -5,14 +5,21 @@
 <body>
     <!--
   La tabla de pedidos está en la sección "Pedidos" del menú (/admin/pedidos).
-  Los gráficos siguen funcionando con los datos ocultos de #datos-pedidos (ver el final de esta plantilla).
+  En vivo (panel-charts.js): los gráficos se dibujan con el JSON de #datos-graficos y cada
+  data-intervalo ms se vuelve a pedir data-url-datos (GET /admin/panel/datos, mismo rango) para
+  actualizar tarjetas [data-kpi] y gráficos con animación, sin recargar. Se pausa con la pestaña oculta.
 -->
-    <main class="hs-admin-page hs-panel-page">
+    <main class="hs-admin-page hs-panel-page" data-panel-vivo data-intervalo="15000"
+          th:attr="data-url-datos=@{/admin/panel/datos(desde=${desde},hasta=${hasta})}">
         <div class="hs-page-heading">
             <div>
                 <p class="hs-eyebrow">RESUMEN GENERAL · HÖSÉG</p>
                 <h1>Panel de control</h1>
                 <p class="hs-page-desc">Monitorea ventas, entregas e impacto social de la tienda web.</p>
+                <p class="hs-panel-vivo" data-panel-estado hidden>
+                    <span class="hs-panel-vivo__punto" aria-hidden="true"></span>
+                    <span>En vivo · <span data-panel-hora>actualizado ahora</span></span>
+                </p>
             </div>
             <form method="get" th:action="@{/admin/panel}" class="hs-date-filter"
                 aria-label="Filtrar indicadores y gráficos por fecha">
@@ -35,7 +42,7 @@
             <article class="hs-metric">
                 <span class="hs-metric-icon"><i class="bi bi-bag-check" aria-hidden="true"></i></span>
                 <span class="hs-metric-label">Pedidos de hoy</span>
-                <strong th:text="${indicadores.pedidosHoy}">0</strong>
+                <strong data-kpi="pedidosHoy" th:text="${indicadores.pedidosHoy}">0</strong>
                 <!-- Enlaza a la pantalla Pedidos con el mismo rango de fechas, igual que las tarjetas
                  de Mensajes y Reclamos (patrón hs-metric-link). -->
                 <a th:href="@{/admin/pedidos(desde=${desde},hasta=${hasta})}" class="hs-metric-link">
@@ -43,17 +50,19 @@
                 </a>
             </article>
 
-            <article class="hs-metric" th:classappend="${indicadores.pendientesDePago > 0} ? 'hs-metric--alerta'">
+            <article class="hs-metric" th:classappend="${indicadores.pendientesDePago > 0} ? 'hs-metric--alerta'"
+                     data-kpi-alerta="pendientesDePago">
                 <span class="hs-metric-icon"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span>
                 <span class="hs-metric-label">Pendientes de pago</span>
-                <strong th:text="${indicadores.pendientesDePago}">0</strong>
+                <strong data-kpi="pendientesDePago" th:text="${indicadores.pendientesDePago}">0</strong>
                 <span class="hs-metric-note">En proceso de validación</span>
             </article>
 
             <article class="hs-metric">
                 <span class="hs-metric-icon"><i class="bi bi-cash-stack" aria-hidden="true"></i></span>
                 <span class="hs-metric-label">Monto vendido</span>
-                <strong class="hs-metric-money"
+                <strong class="hs-metric-money" data-kpi="montoVendido" data-formato="soles"
+                    th:attr="data-valor=${indicadores.montoVendido}"
                     th:text="'S/ ' + ${#numbers.formatDecimal(indicadores.montoVendido, 1, 'COMMA', 2, 'POINT')}">S/
                     0.00</strong>
                 <span class="hs-metric-note">Ventas pagadas en pasarela</span>
@@ -62,7 +71,7 @@
             <article class="hs-metric hs-metric--impacto">
                 <span class="hs-metric-icon"><i class="bi bi-tree" aria-hidden="true"></i></span>
                 <span class="hs-metric-label">Impacto generado</span>
-                <strong class="hs-metric-impact"
+                <strong class="hs-metric-impact" data-kpi="impacto" data-formato="texto"
                     th:text="${indicadores.impactoGenerado.tieneImpacto()} ? ${indicadores.impactoGenerado.texto} : 'Sin impacto aún'">Sin
                     impacto</strong>
                 <span class="hs-metric-note">Compromisos del periodo</span>
@@ -71,16 +80,17 @@
             <article class="hs-metric">
                 <span class="hs-metric-icon"><i class="bi bi-envelope" aria-hidden="true"></i></span>
                 <span class="hs-metric-label">Mensajes nuevos</span>
-                <strong th:text="${indicadores.mensajesNuevos}">0</strong>
+                <strong data-kpi="mensajesNuevos" th:text="${indicadores.mensajesNuevos}">0</strong>
                 <a th:href="@{/admin/mensajes}" class="hs-metric-link">
                     Ir a bandeja <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
                 </a>
             </article>
 
-            <article class="hs-metric" th:classappend="${indicadores.reclamosSinResponder > 0} ? 'hs-metric--alerta'">
+            <article class="hs-metric" th:classappend="${indicadores.reclamosSinResponder > 0} ? 'hs-metric--alerta'"
+                     data-kpi-alerta="reclamosSinResponder">
                 <span class="hs-metric-icon"><i class="bi bi-journal-text" aria-hidden="true"></i></span>
                 <span class="hs-metric-label">Reclamos sin responder</span>
-                <strong th:text="${indicadores.reclamosSinResponder}">0</strong>
+                <strong data-kpi="reclamosSinResponder" th:text="${indicadores.reclamosSinResponder}">0</strong>
                 <a th:href="@{/admin/mensajes(pestana='reclamaciones')}" class="hs-metric-link">
                     Ver reclamaciones <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
                 </a>
@@ -107,7 +117,9 @@
                         </div>
                         <div class="text-end">
                             <span class="hs-metric-label d-block">Ticket promedio</span>
-                            <strong id="kpi-ticket-promedio" class="hs-metric-money">S/ 0.00</strong>
+                            <strong id="kpi-ticket-promedio" class="hs-metric-money" data-formato="soles"
+                                th:attr="data-valor=${graficos.ticketPromedio}"
+                                th:text="'S/ ' + ${#numbers.formatDecimal(graficos.ticketPromedio, 1, 'COMMA', 2, 'POINT')}">S/ 0.00</strong>
                         </div>
                     </div>
                     <div style="height: 210px;">
@@ -154,13 +166,8 @@
                 </article>
             </div>
         </section>
-        <div hidden aria-hidden="true" id="datos-pedidos">
-            <span th:each="p : ${pedidos}" data-pedido
-                th:attr="data-estado=${p.estado.name()},
-                       data-fecha=${#temporals.format(p.fecha, 'dd/MM/yyyy')},
-                       data-total=${p.total},
-                       data-envio=${p.tipoEnvio != null} ? ${p.tipoEnvio.etiqueta} + (${p.estadoEnvio != null} ? ' · ' + ${p.estadoEnvio.etiqueta} : '') : ''"></span>
-        </div>
+        <!-- Series de los gráficos (GraficosPanel) para panel-charts.js -->
+        <script type="application/json" id="datos-graficos" th:inline="javascript">/*[[${graficos}]]*/ {}</script>
     </main>
 </body>
 

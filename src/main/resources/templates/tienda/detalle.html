@@ -67,8 +67,9 @@
                         </a>
                     </div>
 
+                    <!-- data-agregar-form: con JavaScript (carrito.js) agrega sin salir de la ficha -->
                     <form method="post" th:action="@{/carrito/agregar}" th:if="${producto.disponible}"
-                        class="d-flex flex-column gap-4">
+                        class="d-flex flex-column gap-4" data-agregar-form>
                         <!-- Tallas: cada una es un código de producto -->
                         <fieldset th:unless="${producto.sinTallas}">
                             <legend class="hs-detalle__etiqueta w-100">

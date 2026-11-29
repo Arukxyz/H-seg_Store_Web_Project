@@ -1114,11 +1114,15 @@ button.hs-pill__item {
     transform: scale(1.08);
 }
 
-/* "Ver detalle" se vuelve botón principal al pasar sobre la tarjeta */
-.hs-card:hover .hs-btn--secundario {
-    border-color: var(--hs-terracotta);
-    background: var(--hs-terracotta);
-    color: var(--hs-card);
+/* "Ver detalle" se vuelve botón principal al pasar sobre la tarjeta (toda ella lleva al
+   detalle). Solo con cursor: en pantallas táctiles el hover se queda "pegado" tras tocar.
+   Sobre "Agregar" no cambia, para que se distinga cuál de los dos se va a pulsar. */
+@media (hover: hover) {
+    .hs-card:hover:not(:has(.hs-card__agregar:hover)) .hs-btn--secundario {
+        border-color: var(--hs-terracotta);
+        background: var(--hs-terracotta);
+        color: var(--hs-card);
+    }
 }
 
 .hs-card__velo {
@@ -1191,6 +1195,221 @@ button.hs-pill__item {
 .hs-card .hs-btn {
     margin-top: 4px;
     padding: 8px 16px;
+}
+
+/* Toda la tarjeta lleva al detalle: el enlace del nombre se estira sobre ella
+   (.stretched-link de Bootstrap). El foco del teclado se ve en la tarjeta entera. */
+.hs-card__enlace {
+    color: inherit;
+    text-decoration: none;
+}
+
+.hs-card__enlace:focus-visible {
+    outline: none;
+}
+
+.hs-card:has(.hs-card__enlace:focus-visible) {
+    box-shadow: var(--hs-anillo-foco-oscuro);
+}
+
+/* "Ver detalle" + "Agregar" (bolsa con +). Por encima del enlace estirado.
+   Alto mínimo de 44 px: área táctil cómoda también en móvil. */
+.hs-card__acciones {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.hs-card .hs-card__acciones .hs-btn {
+    min-height: 44px;
+    margin-top: 0;
+}
+
+.hs-card__detalle {
+    flex: 1;
+}
+
+.hs-card .hs-card__agregar {
+    flex: none;
+    width: 44px;
+    padding: 0;
+    font-size: 1.125rem;
+}
+
+.hs-card__agregar.is-agregado {
+    border-color: var(--hs-sage);
+    background: var(--hs-sage);
+}
+
+.hs-card__agregar[aria-expanded="true"] {
+    background: var(--hs-terracotta-hover);
+}
+
+@media (max-width: 575.98px) {
+    .hs-card .hs-card__acciones .hs-btn {
+        min-height: 48px;
+        font-size: 0.9375rem;
+    }
+
+    .hs-card .hs-card__agregar {
+        width: 48px;
+    }
+}
+
+/* Selector de tallas de "Agregar": cubre el cuerpo de la tarjeta, sin mover la grilla.
+   carrito.js quita `hidden` y en el siguiente cuadro pone .is-abierto (entra deslizándose). */
+.hs-card__selector {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 16px 16px;
+    border-top: 1px solid var(--hs-sand);
+    border-radius: 0 0 16px 16px;
+    background: var(--hs-card);
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity var(--hs-t-fast) var(--hs-ease), transform var(--hs-t-pill) var(--hs-ease-seda);
+}
+
+.hs-card__selector.is-abierto {
+    opacity: 1;
+    transform: none;
+}
+
+.hs-card__selector-titulo {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--hs-muted);
+}
+
+.hs-card__selector-tallas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.hs-card__talla {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--hs-sand);
+    border-radius: 10px;
+    background: var(--hs-cream);
+    color: var(--hs-bark);
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform var(--hs-t-fast) var(--hs-ease), border-color var(--hs-t-fast), background var(--hs-t-fast);
+}
+
+.hs-card__talla:hover:not(:disabled),
+.hs-card__talla:focus-visible {
+    border-color: var(--hs-terracotta);
+    background: var(--hs-terracotta-light);
+    outline: none;
+    transform: translateY(-2px);
+}
+
+.hs-card__talla:disabled {
+    color: var(--hs-sand);
+    text-decoration: line-through;
+    cursor: not-allowed;
+}
+
+.hs-card__talla.is-cargando {
+    border-color: var(--hs-terracotta);
+    opacity: 0.6;
+}
+
+/* ---------- Aviso flotante ("Agregado al carrito") -------------------
+   Lo crea carrito.js. En móvil queda encima del óvalo de navegación. */
+.hs-aviso-flotante {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 1080;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: min(26rem, calc(100vw - 24px));
+    padding: 12px 12px 12px 16px;
+    border-radius: var(--hs-radius);
+    background: var(--hs-bark);
+    box-shadow: var(--hs-shadow-card-hover);
+    color: var(--hs-cream);
+    font-size: 0.9375rem;
+    opacity: 0;
+    transform: translateY(12px);
+    transition: opacity var(--hs-t-fast) var(--hs-ease), transform var(--hs-t-pill) var(--hs-ease-seda);
+}
+
+.hs-aviso-flotante.is-visible {
+    opacity: 1;
+    transform: none;
+}
+
+.hs-aviso-flotante__icono {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--hs-sage);
+    color: var(--hs-sobre-acento);
+}
+
+.hs-aviso-flotante--error .hs-aviso-flotante__icono {
+    background: var(--hs-terracotta);
+}
+
+.hs-aviso-flotante__texto {
+    flex: 1;
+    line-height: 1.35;
+}
+
+.hs-aviso-flotante__accion {
+    flex: none;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--hs-terracotta);
+    color: var(--hs-sobre-acento);
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.hs-aviso-flotante__accion:hover,
+.hs-aviso-flotante__accion:focus-visible {
+    background: var(--hs-terracotta-hover);
+    color: var(--hs-sobre-acento);
+}
+
+.hs-aviso-flotante .hs-btn-icono {
+    color: var(--hs-sand);
+}
+
+.hs-aviso-flotante .hs-btn-icono:hover {
+    background: var(--hs-bark-light);
+    color: var(--hs-cream);
+}
+
+@media (max-width: 767.98px) {
+    .hs-aviso-flotante {
+        right: 12px;
+        bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+        left: 12px;
+        max-width: none;
+    }
 }
 
 /* ---------- Footer -------------------------------------------------- */
@@ -1585,8 +1804,18 @@ button.hs-pill__item {
     .hs-footer ul a,
     .hs-footer ul a::before,
     .hs-footer__reclamaciones .bi,
-    .hs-chip--vivo {
+    .hs-chip--vivo,
+    .hs-card__selector,
+    .hs-card__talla,
+    .hs-aviso-flotante {
         transition: none;
+    }
+
+    .hs-card__selector,
+    .hs-aviso-flotante,
+    .hs-card__talla:hover:not(:disabled),
+    .hs-card__talla:focus-visible {
+        transform: none;
     }
 
     .hs-nav.is-scrolled .hs-logo,

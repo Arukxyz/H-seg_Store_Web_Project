@@ -66,7 +66,7 @@ class PaginaCatalogoTest {
 
     private static List<TarjetaProducto> tarjetas(int cantidad) {
         return IntStream.rangeClosed(1, cantidad)
-                .mapToObj(i -> new TarjetaProducto("P" + i, "Producto " + i, null, BigDecimal.TEN, null, List.of(), true, null))
+                .mapToObj(i -> new TarjetaProducto("P" + i, "Producto " + i, null, BigDecimal.TEN, null, List.of(), true, null, List.of()))
                 .toList();
     }
 }

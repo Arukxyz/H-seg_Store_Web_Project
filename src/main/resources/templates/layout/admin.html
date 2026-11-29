@@ -183,7 +183,12 @@
     <script th:src="@{/js/admin.js}" defer></script>
     <script th:src="@{/js/logistica.js}" defer></script>
     <script th:src="@{/js/impacto.js}" defer></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+    <!-- Chart.js con versión fija e integridad (SRI): una versión nueva del CDN no cambia los gráficos
+         sin avisar, y si el archivo no coincide con el hash el navegador no lo ejecuta. Para actualizar:
+         cambiar la versión y recalcular el hash (openssl dgst -sha384 -binary chart.umd.min.js | openssl base64 -A). -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js"
+            integrity="sha384-wFIO1nJgUOP2XDesMi2Xqyej8+jLnzOfBrJbdvz7Pp+UI88xOiL08fKFupi2KqR0"
+            crossorigin="anonymous" defer></script>
     <script th:src="@{/js/panel-charts.js}" defer></script>
 
 </body>
