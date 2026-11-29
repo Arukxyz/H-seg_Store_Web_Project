@@ -2,6 +2,12 @@
 # credenciales que ../Hoseg_Store/config.properties. Se activa solo con
 #   mvn spring-boot:run          (perfiles dev,local por defecto en el pom)
 # Alternativa: definir DB_URL, DB_USER y DB_PASSWORD como variables de entorno.
+# Ya no hay URL por defecto: sin spring.datasource.url (o DB_URL) la aplicación no arranca.
 spring.datasource.url=jdbc:postgresql://aws-0-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=require
 spring.datasource.username=postgres.xxxxxxxxxxxxxxxx
 spring.datasource.password=
+
+# Obligatoria: clave HMAC de los JWT (QR de boletas y API del personal), mínimo 32
+# caracteres y distinta en cada entorno. Alternativa: variable de entorno JWT_SECRET.
+# Generar una:  openssl rand -base64 48
+hoseg.jwt.secret=
