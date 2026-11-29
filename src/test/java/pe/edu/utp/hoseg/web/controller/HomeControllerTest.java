@@ -107,6 +107,10 @@ class HomeControllerTest {
                 .andExpect(content().string(containsString("/css/home.css")))
                 .andExpect(content().string(containsString("/js/home.js")))
                 .andExpect(content().string(containsString("/js/navbar.js")))
+                // Tipografías servidas por el portal, sin Google Fonts (SEG-09)
+                .andExpect(content().string(containsString("/css/fuentes.css")))
+                .andExpect(content().string(not(containsString("fonts.googleapis.com"))))
+                .andExpect(content().string(not(containsString("fonts.gstatic.com"))))
                 // Iconos: Bootstrap Icons, sin SVG en línea
                 .andExpect(content().string(containsString("bootstrap-icons.min.css")))
                 .andExpect(content().string(containsString("bi bi-casaca-fill")))

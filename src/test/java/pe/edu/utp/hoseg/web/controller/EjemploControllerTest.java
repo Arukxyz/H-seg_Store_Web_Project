@@ -57,5 +57,9 @@ class EjemploControllerTest {
         mvc.perform(get("/webjars/bootstrap-icons/font/bootstrap-icons.min.css")).andExpect(status().isOk());
         // La hoja de iconos pide la fuente con ruta relativa: fonts/bootstrap-icons.woff2
         mvc.perform(get("/webjars/bootstrap-icons/font/fonts/bootstrap-icons.woff2")).andExpect(status().isOk());
+        // Tipografías propias (SEG-09): fuentes.css las pide con ruta relativa ../fonts/
+        mvc.perform(get("/css/fuentes.css")).andExpect(status().isOk());
+        mvc.perform(get("/fonts/fraunces-normal-latin.woff2")).andExpect(status().isOk());
+        mvc.perform(get("/fonts/outfit-normal-latin.woff2")).andExpect(status().isOk());
     }
 }
