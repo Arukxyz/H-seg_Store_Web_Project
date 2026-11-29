@@ -49,7 +49,8 @@ Con la cabecera `X-Hoseg-Parcial` devuelve solo el fragmento `tienda/lista :: re
 - `yaReseno`: si es true, el mismo formulario edita la reseña existente.
 
 Formularios:
-- **Agregar:** `POST /carrito/agregar` con `codigo` (la talla elegida) y `cantidad`.
+- **Agregar:** `POST /carrito/agregar` con `codigo` (la talla elegida) y `cantidad`. Sin JavaScript vuelve a la ficha (`/tienda/{codigo}`) con flash `exito` o `error`; ya no lleva al carrito.
+  Con la cabecera `X-Hoseg-Parcial` (lo usa `carrito.js`, desde el detalle y desde el botón "Agregar" de las tarjetas) responde JSON `RespuestaCarrito` (`ok`, `mensaje`, `unidades`): 200 si se agregó, 409 si el producto ya no se vende o está agotado. Los POST sin formulario toman el token CSRF de `<meta name="_csrf">` del layout.
 - **Reseñar:** `POST /tienda/{codigo}/resenas` con `calificacion` (1 a 5), `titulo` y `comentario` (10 a 1000 caracteres). Al terminar vuelve a `#resenas` con flash.
 
 **`/carrito`**
@@ -59,6 +60,7 @@ Formularios:
 - `sePuedeConfirmar`.
 
 Acciones: `POST /carrito/actualizar` (`codigo`, `cantidad`; 0 quita la línea) y `POST /carrito/quitar` (`codigo`).
+Con la cabecera `X-Hoseg-Parcial` (lo usa `carrito.js`) devuelven solo el fragmento `carrito/carrito :: contenido`, ya recalculado, en vez de redirigir; `data-unidades` lleva el contador del navbar y `data-vacio` si quedó vacío.
 
 **`/carrito/confirmar`**
 - Recibe lo mismo que el carrito, y además:

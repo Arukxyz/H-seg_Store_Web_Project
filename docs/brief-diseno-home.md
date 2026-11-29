@@ -61,7 +61,7 @@ Tono de textos: segunda persona, directo, en español peruano neutro. Ejemplo de
   | Badge de impacto | `tipo_compromiso` | **"1 abrigo"** (ABRIGO) o **"1 árbol"** (ARBOL); diseñar ambos con icono propio |
   | Tallas disponibles | `talla` | Chips pequeños (S · M · L · XL · Única). Un mismo nombre puede tener varias tallas |
   | Estado | `stock_comercial` | Variante **"Agotado"** (card atenuada, sin botón de compra) |
-  | Acción | — | Botón "Ver detalle" (lleva a la página de producto; no se agrega al carrito desde la Home) |
+  | Acción | — | Botón "Ver detalle" (lleva a la página de producto; toda la tarjeta también) y "Agregar" al carrito: talla única con un toque, con tallas despliega el selector en la tarjeta |
 
 - Diseñar estados: normal, hover (desktop), agotado.
 

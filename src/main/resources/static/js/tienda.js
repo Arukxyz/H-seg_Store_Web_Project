@@ -94,6 +94,7 @@
 
                 actual.replaceWith(nuevo);
                 if (window.hsRevelar) window.hsRevelar(nuevo);
+                if (window.hsCarrito) window.hsCarrito.activar(nuevo);   // botones "Agregar" (carrito.js)
                 if (historial === 'push') history.pushState({ tienda: true }, '', url);
                 if (historial === 'replace') history.replaceState({ tienda: true }, '', url);
                 const resumen = nuevo.querySelector('.hs-tienda__resumen span');

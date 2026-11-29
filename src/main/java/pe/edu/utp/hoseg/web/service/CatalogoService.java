@@ -136,11 +136,7 @@ public class CatalogoService {
                 .orElseThrow(() -> new RecursoNoEncontradoException("Producto no disponible: " + codigo));
         List<Producto> modelo = productoRepository.findByNombreAndActivoTrueAndVisibleWebTrueOrderByCodigoAsc(elegido.getNombre());
 
-        List<VarianteProducto> variantes = modelo.stream()
-                .sorted(Comparator.comparingInt(p -> posicionTalla(p.getTallaMostrada())))
-                .map(p -> new VarianteProducto(p.getCodigo(), p.getTallaMostrada(), p.getPrecio(),
-                        p.estaDisponible(), Math.max(p.getStockComercial(), 0), p.quedanPocas()))
-                .toList();
+        List<VarianteProducto> variantes = variantes(modelo);
 
         List<TarjetaProducto> relacionados = modelosVisibles().values().stream()
                 .filter(m -> m.get(0).getCategoria().equals(elegido.getCategoria()))
@@ -242,7 +238,17 @@ public class CatalogoService {
                 compromiso(variantes),
                 tallas,
                 variantes.stream().anyMatch(Producto::estaDisponible),
-                imagen(variantes));
+                imagen(variantes),
+                variantes(variantes));
+    }
+
+    /** Tallas de un modelo en orden S → XL ("Única" al final), cada una con su código y stock. */
+    private List<VarianteProducto> variantes(List<Producto> modelo) {
+        return modelo.stream()
+                .sorted(Comparator.comparingInt(p -> posicionTalla(p.getTallaMostrada())))
+                .map(p -> new VarianteProducto(p.getCodigo(), p.getTallaMostrada(), p.getPrecio(),
+                        p.estaDisponible(), Math.max(p.getStockComercial(), 0), p.quedanPocas()))
+                .toList();
     }
 
     private static BigDecimal precioDesde(List<Producto> modelo) {

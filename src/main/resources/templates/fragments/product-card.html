@@ -5,9 +5,16 @@
   design/figma-make/src/App.tsx. Reciben un dto.TarjetaProducto.
 
   Solo muestra datos que existen en el sistema: nombre, colección, precio
-  mínimo entre tallas, tallas, tipo_compromiso y si queda stock. Desde la Home
-  no se agrega al carrito (la talla se elige en el detalle), así que la única
-  acción es "Ver detalle"; el export traía además "Agregar" y se omite adrede.
+  mínimo entre tallas, tallas, tipo_compromiso y si queda stock.
+
+  - Toda la tarjeta lleva al detalle: el enlace del nombre se estira sobre ella
+    (stretched-link de Bootstrap); los botones quedan por encima.
+  - "Agregar" (bolsa con +) lo activa carrito.js, por eso nace con `hidden`: sin
+    JavaScript no hay botón y se compra desde el detalle. No es un <form> porque
+    en la tienda la tarjeta vive dentro del formulario de filtros.
+    · Talla única (accesorios, café): agrega con un toque (data-agregar-codigo).
+    · Con tallas: despliega el selector sobre el cuerpo de la tarjeta y la talla
+      elegida se agrega al tocarla. Las agotadas salen deshabilitadas.
 -->
 <body>
 
@@ -34,7 +41,10 @@
     <div class="hs-card__cuerpo">
         <div>
             <p class="hs-card__coleccion" th:text="${p.coleccion}">Älpafill</p>
-            <h3 class="hs-card__nombre" th:text="${p.nombre}">Casaca Älpafill Cusco</h3>
+            <h3 class="hs-card__nombre">
+                <a class="hs-card__enlace stretched-link" th:href="@{/tienda/{codigo}(codigo=${p.codigo})}"
+                   th:text="${p.nombre}">Casaca Älpafill Cusco</a>
+            </h3>
         </div>
 
         <div class="hs-card__fila">
@@ -44,9 +54,36 @@
             </div>
         </div>
 
-        <a class="hs-btn hs-btn--secundario w-100" th:if="${p.disponible}"
-           th:href="@{/tienda/{codigo}(codigo=${p.codigo})}">Ver detalle</a>
+        <div class="hs-card__acciones" th:if="${p.disponible}">
+            <!-- Mismo destino que la tarjeta: queda como acción visible, fuera del orden de tabulación -->
+            <a class="hs-btn hs-btn--secundario hs-card__detalle" th:href="@{/tienda/{codigo}(codigo=${p.codigo})}"
+               tabindex="-1">Ver detalle</a>
+            <button class="hs-btn hs-btn--primario hs-card__agregar" type="button" hidden
+                    th:attr="data-agregar-codigo=${p.codigoDirecto()},
+                             data-abrir-tallas=${p.codigoDirecto() == null} ? 'true' : null,
+                             aria-expanded=${p.codigoDirecto() == null} ? 'false' : null,
+                             aria-label='Agregar ' + ${p.nombre} + ' al carrito'">
+                <i class="bi bi-bag-plus" aria-hidden="true"></i>
+            </button>
+        </div>
         <span class="hs-btn hs-btn--deshabilitado w-100" th:unless="${p.disponible}">Agotado</span>
+    </div>
+
+    <!-- Selector de tallas de "Agregar" (solo modelos con tallas). Cubre el cuerpo de la tarjeta. -->
+    <div class="hs-card__selector" th:if="${p.disponible and p.codigoDirecto() == null}" hidden data-selector-tallas
+         role="group" th:aria-label="|Elige la talla de ${p.nombre}|">
+        <div class="d-flex justify-content-between align-items-center">
+            <span class="hs-card__selector-titulo">Elige tu talla</span>
+            <button class="hs-btn-icono hs-btn-icono--sm" type="button" data-cerrar-tallas aria-label="Cerrar">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
+        </div>
+        <div class="hs-card__selector-tallas">
+            <button class="hs-card__talla" type="button" th:each="v : ${p.variantes}"
+                    th:text="${v.talla}" th:disabled="${!v.disponible}"
+                    th:attr="data-agregar-codigo=${v.disponible} ? ${v.codigo} : null,
+                             aria-label=${v.disponible} ? 'Agregar talla ' + ${v.talla} : 'Talla ' + ${v.talla} + ' agotada'">M</button>
+        </div>
     </div>
 </article>
 
