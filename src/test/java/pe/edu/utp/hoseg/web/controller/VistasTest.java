@@ -210,7 +210,7 @@ class VistasTest {
         mvc.perform(post("/carrito/agregar").with(csrf()).param("codigo", "HSG-CAS-001").param("cantidad", "2"))
                 .andExpect(redirectedUrl("/tienda/HSG-CAS-001"))
                 .andExpect(flash().attribute("exito", "Agregado al carrito."));
-        verify(carritoService).agregar(any(), eq(2));
+        verify(carritoService).agregar(any(), eq(2), any());
     }
 
     @Test
@@ -232,7 +232,7 @@ class VistasTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.ok").value(false))
                 .andExpect(jsonPath("$.mensaje").value("Casaca Älpafill Cusco (L) está agotado."));
-        verify(carritoService, never()).agregar(any(), any(Integer.class));
+        verify(carritoService, never()).agregar(any(), any(Integer.class), any());
     }
 
     @Test
@@ -423,8 +423,11 @@ class VistasTest {
         when(impactoService.resumen()).thenReturn(new ResumenImpacto(10, 20, 3, 5));
         when(contenidoService.bloques(any())).thenReturn(Map.of("nosotros.historia",
                 new BloqueContenido("nosotros.historia", "Nuestra historia", "Texto", null, AHORA)));
+        when(cafeService.locales()).thenReturn(List.of(new LocalCafe("Hoseg House", "Av. Lima 1", null, null, null)));
         mvc.perform(get("/nosotros")).andExpect(status().isOk())
-                .andExpect(content().string(containsString("Nuestra historia")));
+                .andExpect(content().string(containsString("Nuestra historia")))
+                // Foto del local colgada de hoseg.imagenes.base-url
+                .andExpect(content().string(containsString("/locales/hoseg-house.jpg\"")));
 
         mvc.perform(get("/terminos")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Términos y condiciones")));

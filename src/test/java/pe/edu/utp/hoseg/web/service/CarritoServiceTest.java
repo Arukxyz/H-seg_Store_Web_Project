@@ -14,10 +14,10 @@ class CarritoServiceTest {
 
     @Test
     void sumaLaMismaTallaEnUnaLineaYCalculaElImpacto() {
-        carrito.agregar(producto("HSG-CAS-001", "259.90", TipoCompromiso.ABRIGO), 1);
-        carrito.agregar(producto("HSG-CAS-001", "259.90", TipoCompromiso.ABRIGO), 1);
-        carrito.agregar(producto("HSG-ACC-001", "49.90", TipoCompromiso.ARBOL), 1);
-        carrito.agregar(producto("HSG-ACC-007", "79.90", null), 1);
+        carrito.agregar(producto("HSG-CAS-001", "259.90", TipoCompromiso.ABRIGO), 1, null);
+        carrito.agregar(producto("HSG-CAS-001", "259.90", TipoCompromiso.ABRIGO), 1, null);
+        carrito.agregar(producto("HSG-ACC-001", "49.90", TipoCompromiso.ARBOL), 1, null);
+        carrito.agregar(producto("HSG-ACC-007", "79.90", null), 1, null);
 
         assertThat(carrito.items()).hasSize(3);
         assertThat(carrito.totalUnidades()).isEqualTo(4);
@@ -26,8 +26,18 @@ class CarritoServiceTest {
     }
 
     @Test
+    void guardaLaFotoDelModeloQueRecibeYNoLaDeLaFila() {
+        Producto xl = producto("HSG-CAS-004", "259.90", TipoCompromiso.ABRIGO);
+        xl.setUrlImagen(null);                                    // talla nueva, sin url_imagen
+
+        carrito.agregar(xl, 1, "https://cdn/productos/HSG-CAS-001.jpg");
+
+        assertThat(carrito.items().get(0).urlImagen()).isEqualTo("https://cdn/productos/HSG-CAS-001.jpg");
+    }
+
+    @Test
     void actualizarACeroQuitaLaLinea() {
-        carrito.agregar(producto("HSG-ACC-001", "49.90", TipoCompromiso.ARBOL), 2);
+        carrito.agregar(producto("HSG-ACC-001", "49.90", TipoCompromiso.ARBOL), 2, null);
 
         carrito.actualizar("HSG-ACC-001", 3);
         assertThat(carrito.totalUnidades()).isEqualTo(3);

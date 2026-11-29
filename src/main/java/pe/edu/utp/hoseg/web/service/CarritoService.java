@@ -29,8 +29,13 @@ public class CarritoService implements Serializable {
 
     private final ArrayList<ItemCarrito> items = new ArrayList<>();
 
-    /** Agrega unidades de un producto (una talla = un código); si ya estaba, suma. */
-    public void agregar(Producto producto, int cantidad) {
+    /**
+     * Agrega unidades de un producto (una talla = un código); si ya estaba, suma.
+     *
+     * @param urlImagen foto del modelo ({@link CatalogoService#imagenDelModelo}), no la de la
+     *                  fila de esta talla: así la foto no cambia según la talla elegida
+     */
+    public void agregar(Producto producto, int cantidad, String urlImagen) {
         if (cantidad <= 0) {
             return;
         }
@@ -43,7 +48,7 @@ public class CarritoService implements Serializable {
         }
         TipoCompromiso compromiso = producto.tieneCompromiso() ? producto.getTipoCompromiso() : null;
         items.add(new ItemCarrito(producto.getCodigo(), producto.getNombre(), producto.getTallaMostrada(),
-                producto.getPrecio(), cantidad, compromiso, producto.getUrlImagen()));
+                producto.getPrecio(), cantidad, compromiso, urlImagen));
     }
 
     /** Fija la cantidad de una línea (botones − / +); 0 o menos la quita. */

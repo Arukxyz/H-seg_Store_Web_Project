@@ -6,8 +6,9 @@
     impacto     ResumenImpacto (abrigosEntregados, arbolesPlantados, comunidadesAlcanzadas, pedidosConImpacto)
     comunidades List<String>
     ongs        List<String>
-    locales     List<LocalCafe>: todos los locales (tiendas y cafetería). Foto: /images/locales/<clave>.jpg
-    evidencias  List<FotoEvidencia>: fotos reales de entregas (static/images/evidencia/). Vacía → sin galería.
+    locales     List<LocalCafe>: todos los locales (tiendas y cafetería). Foto: ${urlImagenes}/locales/<clave>.jpg
+    evidencias  List<FotoEvidencia>: fotos reales de entregas (lista fotos-evidencia.txt). Vacía → sin galería.
+    urlImagenes String (global): base de las fotos de contenido, /images o la URL del bucket.
 
   Navbar con transparente=true, igual que la Home: la barra arranca transparente sobre la foto
   y se vuelve crema al bajar. Por eso el <main> no lleva hs-main--bajo-nav (la foto sube hasta el
@@ -201,7 +202,7 @@
         <!-- Escritorio: abanico de cartas (foto y nombre) que se abre al pasar el cursor o al
              enfocar con Tab; al elegir un local, sus datos aparecen en la tarjeta de abajo.
              Móvil: píldoras con los nombres y una sola tarjeta. Sin JS se ven todas las tarjetas.
-             Foto: /images/locales/<clave>.jpg; si aún no existe, queda el fondo con el icono. -->
+             Foto: ${urlImagenes}/locales/<clave>.jpg; si aún no existe, queda el fondo con el icono. -->
         <section class="hs-seccion" th:unless="${#lists.isEmpty(locales)}">
             <div class="container hs-ancho-md">
                 <div class="text-center mb-4" data-revelar>
@@ -221,7 +222,7 @@
                             <span class="hs-abanico__foto">
                                 <i class="bi" th:classappend="${l.esCafe()} ? 'bi-cup-hot' : 'bi-shop'"
                                     aria-hidden="true"></i>
-                                <img th:src="@{|/images/locales/${l.clave()}.jpg|}" alt="" loading="lazy"
+                                <img th:src="@{|${urlImagenes}/locales/${l.clave()}.jpg|}" alt="" loading="lazy"
                                     onerror="this.remove()">
                             </span>
                             <span class="hs-abanico__nombre" th:text="${l.nombre}">Hoseg House</span>
@@ -242,7 +243,7 @@
                             th:attr="data-ficha=${l.clave()}">
                             <div class="hs-ficha-local__foto" aria-hidden="true">
                                 <i class="bi" th:classappend="${l.esCafe()} ? 'bi-cup-hot' : 'bi-shop'"></i>
-                                <img th:src="@{|/images/locales/${l.clave()}.jpg|}" alt="" loading="lazy"
+                                <img th:src="@{|${urlImagenes}/locales/${l.clave()}.jpg|}" alt="" loading="lazy"
                                     onerror="this.remove()">
                             </div>
                             <div class="hs-ficha-local__cuerpo">
@@ -284,7 +285,7 @@
         </section>
 
         <!-- SECCIÓN 6: EVIDENCIA DE IMPACTO -->
-        <!-- Solo con fotos reales de entregas (static/images/evidencia/). Sin fotos propias la
+        <!-- Solo con fotos reales de entregas (fotos-evidencia.txt). Sin fotos propias la
              sección no existe: fotos de banco presentadas como evidencia serían engañosas. -->
         <section class="hs-seccion hs-seccion--alterna" th:unless="${#lists.isEmpty(evidencias)}">
             <div class="container">
@@ -298,7 +299,9 @@
                     <figure class="hs-evidencia" th:each="f, n : ${evidencias}" data-revelar="escala"
                         th:style="|--hs-i: ${n.index % 6}|">
                         <a class="hs-evidencia__enlace" th:href="@{${f.url}}" target="_blank" rel="noopener">
-                            <img th:src="@{${f.url}}" th:alt="${f.pie}" loading="lazy">
+                            <!-- Foto que no carga (falta en el bucket): se quita su tarjeta entera -->
+                            <img th:src="@{${f.url}}" th:alt="${f.pie}" loading="lazy"
+                                onerror="this.closest('figure').remove()">
                         </a>
                         <figcaption class="hs-evidencia__pie" th:text="${f.pie}">Entrega de abrigos</figcaption>
                     </figure>

@@ -5,6 +5,7 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import pe.edu.utp.hoseg.web.dto.EnlaceNavegacion;
 import pe.edu.utp.hoseg.web.service.CarritoService;
+import pe.edu.utp.hoseg.web.service.UrlImagen;
 
 import java.util.List;
 
@@ -25,11 +26,14 @@ public class AtributosGlobales {
 
     private final CarritoService carritoService;
     private final String rutaConsulta;
+    private final String urlImagenes;
 
     public AtributosGlobales(CarritoService carritoService,
-                             @Value("${hoseg.consulta.ruta}") String rutaConsulta) {
+                             @Value("${hoseg.consulta.ruta}") String rutaConsulta,
+                             @Value("${hoseg.imagenes.base-url:/images}") String urlImagenes) {
         this.carritoService = carritoService;
         this.rutaConsulta = rutaConsulta;
+        this.urlImagenes = UrlImagen.base(urlImagenes);
     }
 
     /** Contador del badge del carrito. */
@@ -42,6 +46,15 @@ public class AtributosGlobales {
     @ModelAttribute("rutaConsulta")
     public String rutaConsulta() {
         return rutaConsulta;
+    }
+
+    /**
+     * Base de las fotos de contenido (locales, evidencia): "/images" o la URL pública del
+     * bucket. En la plantilla: {@code @{|${urlImagenes}/locales/${l.clave()}.jpg|}}.
+     */
+    @ModelAttribute("urlImagenes")
+    public String urlImagenes() {
+        return urlImagenes;
     }
 
     @ModelAttribute("menuPrincipal")
