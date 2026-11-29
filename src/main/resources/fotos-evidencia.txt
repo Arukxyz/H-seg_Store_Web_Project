@@ -1,0 +1,16 @@
+# Galería "Evidencia de impacto" de Nosotros, en el orden en que se muestra.
+# Una foto por línea:   archivo   o   archivo | pie de foto
+#  - archivo: el nombre tal como está en <hoseg.imagenes.base-url>/evidencia/
+#    (carpeta evidencia/ del bucket). SIN tildes, ñ ni espacios: Supabase no los acepta.
+#  - pie: opcional, con tildes y mayúsculas. Si falta, sale del nombre del archivo
+#    (sin el número inicial ni la extensión, guiones por espacios).
+# Las líneas vacías y las que empiezan con # se ignoran. Sin fotos, no hay galería.
+# Detalles en docs/fotos-locales-y-evidencia.md.
+01-Entrega-de-abrigos-en-Cusco.jpg
+02-Comunidad-educativa-con-abrigos-Hoseg.jpg | Comunidad educativa con abrigos Höség
+03-Entrega-directa-en-comunidad-de-Cusco.jpg
+04-Ninos-con-abrigos-termicos-en-los-Andes.jpg | Niños con abrigos térmicos en los Andes
+05-Siembra-de-plantones-nativos.jpg
+06-Vivero-forestal-y-equipo-en-Cusco.jpg
+07-Estudiantes-de-Cusco-con-casacas-Hoseg.jpg | Estudiantes de Cusco con casacas Höség
+08-Jornada-de-entrega-de-abrigos-en-comunidad.jpg

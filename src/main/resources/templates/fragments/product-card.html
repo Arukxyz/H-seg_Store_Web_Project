@@ -22,9 +22,11 @@
      cruza la foto. Estilos en hoseg.css (sección "Tarjeta de producto"). -->
 <article class="hs-card hs-elevable hs-brillo-grupo" th:fragment="card(p)" th:classappend="${!p.disponible} ? 'hs-card--agotado'">
     <div class="hs-card__imagen hs-brillo">
-        <img th:if="${p.urlImagen != null}" th:src="${p.urlImagen}" th:alt="${p.nombre}" loading="lazy">
-        <!-- Sin foto cargada aún: degradado de la paleta, icono del compromiso y la colección -->
-        <div class="hs-card__sin-imagen" th:unless="${p.urlImagen != null}" aria-hidden="true">
+        <!-- Si la foto no carga (falta en el bucket), se quita y aparece el respaldo de abajo -->
+        <img th:if="${p.urlImagen != null}" th:src="@{${p.urlImagen}}" th:alt="${p.nombre}" loading="lazy"
+             onerror="this.nextElementSibling.hidden = false; this.remove()">
+        <!-- Sin foto: degradado de la paleta, icono del compromiso y la colección -->
+        <div class="hs-card__sin-imagen" th:hidden="${p.urlImagen != null}" aria-hidden="true">
             <i class="bi" th:classappend="${p.tipoCompromiso?.icono ?: 'bi-bag'}"></i>
             <span class="hs-card__sin-imagen-marca" th:text="${p.coleccion ?: 'HÖSÉG'}">Älpafill</span>
         </div>

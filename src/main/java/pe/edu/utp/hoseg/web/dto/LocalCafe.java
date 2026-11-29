@@ -8,8 +8,8 @@ public record LocalCafe(String nombre, String direccion, String horario, String 
 
     /**
      * Nombre sin tildes, en minúsculas y con guiones: "Höség Café Cusco" → "hoseg-cafe-cusco".
-     * Es el nombre del archivo de su foto en static/images/locales/ (clave + ".jpg"); la foto
-     * no se guarda en la base.
+     * Es el nombre del archivo de su foto en {@code <hoseg.imagenes.base-url>/locales/}
+     * (clave + ".jpg"), sea static/images o el bucket; la foto no se guarda en la base.
      */
     public String clave() {
         if (nombre == null) {

@@ -37,8 +37,9 @@
                 <article class="hs-linea" th:each="i : ${items}" th:attr="data-linea=${i.codigoProducto}"
                          th:classappend="${problemasPorCodigo[i.codigoProducto] != null} ? 'hs-linea--problema'">
                     <a class="hs-linea__imagen" th:href="@{/tienda/{c}(c=${i.codigoProducto})}" tabindex="-1" aria-hidden="true">
-                        <img th:if="${i.urlImagen != null}" th:src="${i.urlImagen}" alt="">
-                        <i th:unless="${i.urlImagen != null}" class="bi" th:classappend="${i.tipoCompromiso?.icono ?: 'bi-bag'}"></i>
+                        <img th:if="${i.urlImagen != null}" th:src="@{${i.urlImagen}}" alt=""
+                             onerror="this.nextElementSibling.hidden = false; this.remove()">
+                        <i th:hidden="${i.urlImagen != null}" class="bi" th:classappend="${i.tipoCompromiso?.icono ?: 'bi-bag'}"></i>
                     </a>
                     <div>
                         <div class="d-flex justify-content-between gap-2">

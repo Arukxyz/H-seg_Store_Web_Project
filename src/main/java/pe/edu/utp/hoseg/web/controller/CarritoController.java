@@ -70,7 +70,8 @@ public class CarritoController {
                           @RequestParam(defaultValue = "1") int cantidad,
                           RedirectAttributes flash) {
         try {
-            carritoService.agregar(catalogoService.paraCarrito(codigo), cantidad);
+            Producto producto = catalogoService.paraCarrito(codigo);
+            carritoService.agregar(producto, cantidad, catalogoService.imagenDelModelo(producto));
             flash.addFlashAttribute("exito", "Agregado al carrito.");
         } catch (NegocioException e) {
             flash.addFlashAttribute("error", e.getMessage());
@@ -85,7 +86,7 @@ public class CarritoController {
                                                            @RequestParam(defaultValue = "1") int cantidad) {
         try {
             Producto producto = catalogoService.paraCarrito(codigo);
-            carritoService.agregar(producto, cantidad);
+            carritoService.agregar(producto, cantidad, catalogoService.imagenDelModelo(producto));
             String talla = "Única".equals(producto.getTallaMostrada()) ? "" : " (talla " + producto.getTallaMostrada() + ")";
             return ResponseEntity.ok(new RespuestaCarrito(true,
                     producto.getNombre() + talla + " está en tu carrito.", carritoService.totalUnidades()));

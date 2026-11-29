@@ -38,9 +38,11 @@
                 <!-- Galería -->
                 <div class="col-12 col-md-6">
                     <div class="hs-galeria">
-                        <img th:if="${producto.urlImagen != null}" th:src="${producto.urlImagen}"
-                            th:alt="${producto.nombre}">
-                        <div class="hs-galeria__sin-imagen" th:unless="${producto.urlImagen != null}"
+                        <!-- Si la foto no carga, se quita y aparece el respaldo -->
+                        <img th:if="${producto.urlImagen != null}" th:src="@{${producto.urlImagen}}"
+                            th:alt="${producto.nombre}"
+                            onerror="this.nextElementSibling.hidden = false; this.remove()">
+                        <div class="hs-galeria__sin-imagen" th:hidden="${producto.urlImagen != null}"
                             aria-hidden="true">
                             <i class="bi" th:classappend="${producto.tipoCompromiso?.icono ?: 'bi-bag'}"></i>
                         </div>
