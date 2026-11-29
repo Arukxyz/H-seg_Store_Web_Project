@@ -7,7 +7,9 @@ spring.datasource.url=jdbc:postgresql://aws-0-sa-east-1.pooler.supabase.com:5432
 spring.datasource.username=postgres.xxxxxxxxxxxxxxxx
 spring.datasource.password=
 
-# Obligatoria: clave HMAC de los JWT (QR de boletas y API del personal), mínimo 32
-# caracteres y distinta en cada entorno. Alternativa: variable de entorno JWT_SECRET.
-# Generar una:  openssl rand -base64 48
+# Obligatorias: claves HMAC de los JWT, mínimo 32 caracteres, distintas entre sí y en
+# cada entorno. Generar cada una con:  openssl rand -base64 48
+# QR de las boletas (alternativa: variable de entorno JWT_SECRET)
 hoseg.jwt.secret=
+# API del personal (alternativa: variable de entorno JWT_SECRET_PERSONAL)
+hoseg.jwt.personal.secret=

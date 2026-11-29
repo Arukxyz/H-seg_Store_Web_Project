@@ -1,6 +1,8 @@
 package pe.edu.utp.hoseg.web.controller;
 
 import com.jayway.jsonpath.JsonPath;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -14,6 +16,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import pe.edu.utp.hoseg.web.config.AdministradorAutenticado;
 import pe.edu.utp.hoseg.web.config.ApiSecurityConfig;
 import pe.edu.utp.hoseg.web.config.JwtPersonalService;
+import pe.edu.utp.hoseg.web.config.JwtTokenProvider;
 import pe.edu.utp.hoseg.web.config.Sha256ConSaltPasswordEncoder;
 import pe.edu.utp.hoseg.web.dto.ImpactoCompra;
 import pe.edu.utp.hoseg.web.dto.IndicadoresPanel;
@@ -26,7 +29,11 @@ import pe.edu.utp.hoseg.web.service.LogisticaService;
 import pe.edu.utp.hoseg.web.service.PanelAdminService;
 import pe.edu.utp.hoseg.web.service.UsuarioDetailsService;
 
+import javax.crypto.SecretKey;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 
@@ -49,7 +56,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(controllers = {AuthApiController.class, ApiPersonalController.class})
 @ConSeguridadDelPortal
 @Import({ApiSecurityConfig.class, JwtPersonalService.class})
-@TestPropertySource(properties = "hoseg.jwt.secret=clave-solo-para-pruebas-de-la-api-del-personal-hoseg")
+@TestPropertySource(properties = {
+        "hoseg.jwt.secret=clave-solo-para-pruebas-del-qr-de-boletas-hoseg-web-0123",
+        "hoseg.jwt.personal.secret=clave-solo-para-pruebas-de-la-api-del-personal-hoseg"})
 class ApiPersonalTest {
 
     private static final String CONTRASENA = "Clave#2026";
@@ -152,6 +161,29 @@ class ApiPersonalTest {
                 .andExpect(status().isUnauthorized());
         // Desde el navegador se usa la página de error del portal, no JSON
         mvc.perform(get("/api/admin/resumen").accept(MediaType.TEXT_HTML))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void unTokenFirmadoConLaClaveDelQrNoAbreLaApi() throws Exception {
+        // Mismos claims que un token del personal (emisor, rol de administrador, HS256),
+        // pero firmado con la clave de las boletas: debe rechazarse.
+        SecretKey claveDelQr = Keys.hmacShaKeyFor(
+                "clave-solo-para-pruebas-del-qr-de-boletas-hoseg-web-0123".getBytes(StandardCharsets.UTF_8));
+        String falso = Jwts.builder()
+                .issuer(ApiSecurityConfig.EMISOR)
+                .subject("admin")
+                .claim("roles", List.of("ADMINISTRADOR"))
+                .expiration(Date.from(Instant.now().plusSeconds(3600)))
+                .signWith(claveDelQr, Jwts.SIG.HS256)
+                .compact();
+        mvc.perform(get("/api/admin/resumen").header("Authorization", "Bearer " + falso))
+                .andExpect(status().isUnauthorized());
+
+        // Y el token real del QR de una boleta tampoco
+        String qr = new JwtTokenProvider("clave-solo-para-pruebas-del-qr-de-boletas-hoseg-web-0123", 365)
+                .generarTokenComprobante("WEB-000126");
+        mvc.perform(get("/api/personal/yo").header("Authorization", "Bearer " + qr))
                 .andExpect(status().isUnauthorized());
     }
 

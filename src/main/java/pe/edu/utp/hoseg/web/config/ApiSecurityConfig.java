@@ -128,11 +128,13 @@ public class ApiSecurityConfig {
     }
 
     /**
-     * Valida firma, expiración y emisor. El token del QR de la boleta (HS512, sin
-     * emisor) no pasa.
+     * Valida firma, expiración y emisor con la clave del personal. El token del QR de la
+     * boleta no pasa: va firmado con otra clave (hoseg.jwt.secret) y sin emisor.
      */
     @Bean
-    JwtDecoder jwtDecoder(@Value("${hoseg.jwt.secret}") String secreto) {
+    JwtDecoder jwtDecoder(@Value("${hoseg.jwt.personal.secret}") String secreto,
+                          @Value("${hoseg.jwt.secret}") String secretoBoleta) {
+        exigirClavesDistintas(secreto, secretoBoleta);
         NimbusJwtDecoder decodificador = NimbusJwtDecoder.withSecretKey(clave(secreto))
                 .macAlgorithm(MacAlgorithm.HS256)
                 .build();
@@ -140,10 +142,21 @@ public class ApiSecurityConfig {
         return decodificador;
     }
 
-    /** Firma los tokens del personal con la misma clave (HS256). */
+    /** Firma los tokens del personal (HS256) con su propia clave. */
     @Bean
-    JwtEncoder jwtEncoder(@Value("${hoseg.jwt.secret}") String secreto) {
+    JwtEncoder jwtEncoder(@Value("${hoseg.jwt.personal.secret}") String secreto) {
         return new NimbusJwtEncoder(new ImmutableSecret<>(clave(secreto)));
+    }
+
+    /**
+     * La clave del QR de las boletas es la que más se expone (su token va impreso y en
+     * URLs públicas). Si fuera la misma que la del personal, filtrarla abriría la API.
+     */
+    static void exigirClavesDistintas(String secretoPersonal, String secretoBoleta) {
+        if (secretoPersonal.equals(secretoBoleta)) {
+            throw new IllegalStateException(
+                    "hoseg.jwt.personal.secret (JWT_SECRET_PERSONAL) debe ser distinta de hoseg.jwt.secret (JWT_SECRET).");
+        }
     }
 
     private static SecretKey clave(String secreto) {
