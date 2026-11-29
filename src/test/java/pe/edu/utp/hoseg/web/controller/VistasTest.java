@@ -50,6 +50,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
@@ -187,6 +188,84 @@ class VistasTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Solo quedan 0 unidades.")))
                 .andExpect(content().string(containsString("1 abrigo")));
+    }
+
+    @Test
+    void laTarjetaEnteraLlevaAlDetalleYTraeAgregarConSelectorDeTallas() throws Exception {
+        when(catalogoService.tarjetas(any(FiltroCatalogo.class))).thenReturn(List.of(tarjeta()));
+        mvc.perform(get("/tienda"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("hs-card__enlace stretched-link")))
+                // Con tallas: el botón despliega el selector; cada talla agrega su propio código
+                .andExpect(content().string(containsString("data-abrir-tallas=\"true\"")))
+                .andExpect(content().string(containsString("data-agregar-codigo=\"HSG-CAS-002\"")))
+                // Sin JavaScript no hay botón (nace oculto) ni formularios anidados en el de filtros
+                .andExpect(content().string(matchesRegex("(?s).*class=\"hs-btn hs-btn--primario hs-card__agregar\" type=\"button\" hidden.*")))
+                .andExpect(content().string(not(containsString("<form method=\"post\" action=\"/carrito/agregar\""))));
+    }
+
+    @Test
+    void agregarSinJavaScriptVuelveALaFichaDelProducto() throws Exception {
+        when(catalogoService.paraCarrito("HSG-CAS-001")).thenReturn(producto());
+        mvc.perform(post("/carrito/agregar").with(csrf()).param("codigo", "HSG-CAS-001").param("cantidad", "2"))
+                .andExpect(redirectedUrl("/tienda/HSG-CAS-001"))
+                .andExpect(flash().attribute("exito", "Agregado al carrito."));
+        verify(carritoService).agregar(any(), eq(2), any());
+    }
+
+    @Test
+    void agregarEnLineaDevuelveElMensajeYElContador() throws Exception {
+        when(catalogoService.paraCarrito("HSG-CAS-001")).thenReturn(producto());
+        when(carritoService.totalUnidades()).thenReturn(3);
+        mvc.perform(post("/carrito/agregar").with(csrf()).header("X-Hoseg-Parcial", "true").param("codigo", "HSG-CAS-001"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ok").value(true))
+                .andExpect(jsonPath("$.mensaje").value("Casaca Älpafill Cusco (talla M) está en tu carrito."))
+                .andExpect(jsonPath("$.unidades").value(3));
+    }
+
+    @Test
+    void agregarEnLineaUnProductoAgotadoResponde409() throws Exception {
+        when(catalogoService.paraCarrito("HSG-CAS-002"))
+                .thenThrow(new NegocioException("Casaca Älpafill Cusco (L) está agotado."));
+        mvc.perform(post("/carrito/agregar").with(csrf()).header("X-Hoseg-Parcial", "true").param("codigo", "HSG-CAS-002"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.ok").value(false))
+                .andExpect(jsonPath("$.mensaje").value("Casaca Älpafill Cusco (L) está agotado."));
+        verify(carritoService, never()).agregar(any(), any(Integer.class), any());
+    }
+
+    @Test
+    void quitarYActualizarEnLineaDevuelvenSoloElCarrito() throws Exception {
+        when(carritoService.items()).thenReturn(List.of(item()));
+        when(carritoService.total()).thenReturn(new BigDecimal("259.90"));
+        when(carritoService.impacto()).thenReturn(new ImpactoCompra(1, 0));
+        when(carritoService.totalUnidades()).thenReturn(1);
+
+        mvc.perform(post("/carrito/actualizar").with(csrf()).header("X-Hoseg-Parcial", "true")
+                        .param("codigo", "HSG-CAS-001").param("cantidad", "1"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-carrito")))
+                .andExpect(content().string(containsString("data-unidades=\"1\"")))
+                .andExpect(content().string(containsString("data-linea=\"HSG-CAS-001\"")))
+                .andExpect(content().string(not(containsString("<html"))));
+        verify(carritoService).actualizar("HSG-CAS-001", 1);
+
+        when(carritoService.items()).thenReturn(List.of());
+        when(carritoService.estaVacio()).thenReturn(true);
+        when(carritoService.total()).thenReturn(BigDecimal.ZERO);
+        when(carritoService.impacto()).thenReturn(ImpactoCompra.NINGUNO);
+        when(carritoService.totalUnidades()).thenReturn(0);
+        mvc.perform(post("/carrito/quitar").with(csrf()).header("X-Hoseg-Parcial", "true").param("codigo", "HSG-CAS-001"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-vacio=\"true\"")))
+                .andExpect(content().string(containsString("Tu carrito está vacío.")))
+                .andExpect(content().string(not(containsString("<html"))));
+        verify(carritoService).quitar("HSG-CAS-001");
+
+        // Sin la cabecera, el envío normal sigue volviendo a /carrito
+        mvc.perform(post("/carrito/quitar").with(csrf()).param("codigo", "HSG-CAS-001"))
+                .andExpect(redirectedUrl("/carrito"));
     }
 
     @Test
@@ -344,8 +423,11 @@ class VistasTest {
         when(impactoService.resumen()).thenReturn(new ResumenImpacto(10, 20, 3, 5));
         when(contenidoService.bloques(any())).thenReturn(Map.of("nosotros.historia",
                 new BloqueContenido("nosotros.historia", "Nuestra historia", "Texto", null, AHORA)));
+        when(cafeService.locales()).thenReturn(List.of(new LocalCafe("Hoseg House", "Av. Lima 1", null, null, null)));
         mvc.perform(get("/nosotros")).andExpect(status().isOk())
-                .andExpect(content().string(containsString("Nuestra historia")));
+                .andExpect(content().string(containsString("Nuestra historia")))
+                // Foto del local colgada de hoseg.imagenes.base-url
+                .andExpect(content().string(containsString("/locales/hoseg-house.jpg\"")));
 
         mvc.perform(get("/terminos")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Términos y condiciones")));
@@ -391,11 +473,28 @@ class VistasTest {
                 2, 3, new BigDecimal("1500.00"), new ImpactoCompra(4, 5), 1, 0));
         when(panelAdminService.pedidos(any(), any())).thenReturn(List.of(new PedidoAdmin("WEB-000113", "Ana Torres", AHORA,
                 new BigDecimal("259.90"), BigDecimal.ZERO, EstadoVenta.PENDIENTE, TipoEnvio.RECOJO_TIENDA, EstadoEnvio.PENDIENTE)));
-        // El panel no lista los pedidos: solo los deja como datos para los gráficos
+        GraficosPanel graficos = new GraficosPanel(List.of("23/10"), List.of(new BigDecimal("1500.00")),
+                new BigDecimal("750.00"), 2, 1, 0, 1, 2, 0, 2);
+        when(panelAdminService.graficos(any())).thenReturn(graficos);
+        // El panel no lista los pedidos: deja las series de los gráficos como JSON y se actualiza solo
         mvc.perform(get("/admin/panel").with(admin)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Admin Höség")))
-                .andExpect(content().string(containsString("data-pedido")))
+                .andExpect(content().string(containsString("id=\"datos-graficos\"")))
+                .andExpect(content().string(containsString("\"ticketPromedio\":750.00")))
+                .andExpect(content().string(containsString("S/ 750.00")))
+                .andExpect(content().string(containsString("data-url-datos=\"/admin/panel/datos?desde=")))
+                .andExpect(content().string(containsString("data-kpi=\"pendientesDePago\"")))
                 .andExpect(content().string(not(containsString("WEB-000113"))));
+        // Lo que consulta cada pocos segundos: tarjetas y gráficos en JSON
+        when(panelAdminService.datos(any(LocalDate.class), any(LocalDate.class))).thenReturn(DatosPanel.de(
+                new IndicadoresPanel(2, 3, new BigDecimal("1500.00"), new ImpactoCompra(4, 5), 1, 0), graficos));
+        mvc.perform(get("/admin/panel/datos").with(admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pendientesDePago").value(3))
+                .andExpect(jsonPath("$.impacto").value("4 abrigos + 5 árboles"))
+                .andExpect(jsonPath("$.graficos.fechas[0]").value("23/10"))
+                .andExpect(jsonPath("$.graficos.enProceso").value(2));
+        mvc.perform(get("/admin/panel/datos").with(user(ANA))).andExpect(status().isForbidden());
         // La tabla vive en su propia pantalla, con el mismo rango de fechas (aunque llegue invertido)
         mvc.perform(get("/admin/pedidos").param("desde", "2026-10-23").param("hasta", "2026-10-01").with(admin))
                 .andExpect(status().isOk())
@@ -552,7 +651,9 @@ class VistasTest {
 
     private static TarjetaProducto tarjeta() {
         return new TarjetaProducto("HSG-CAS-001", "Casaca Älpafill Cusco", "Älpafill", new BigDecimal("259.90"),
-                TipoCompromiso.ABRIGO, List.of("M", "L"), true, null);
+                TipoCompromiso.ABRIGO, List.of("M", "L"), true, null, List.of(
+                        new VarianteProducto("HSG-CAS-001", "M", new BigDecimal("259.90"), true, 5, false),
+                        new VarianteProducto("HSG-CAS-002", "L", new BigDecimal("259.90"), true, 3, false)));
     }
 
     private static DetalleProducto detalle() {
@@ -561,6 +662,19 @@ class VistasTest {
                 List.of(new VarianteProducto("HSG-CAS-001", "M", new BigDecimal("259.90"), true, 3, true),
                         new VarianteProducto("HSG-CAS-002", "L", new BigDecimal("259.90"), false, 0, false)),
                 true, false, List.of(tarjeta()));
+    }
+
+    private static Producto producto() {
+        Producto p = new Producto();
+        p.setCodigo("HSG-CAS-001");
+        p.setNombre("Casaca Älpafill Cusco");
+        p.setTalla("M");
+        p.setPrecio(new BigDecimal("259.90"));
+        p.setStockComercial(5);
+        p.setTipoCompromiso(TipoCompromiso.ABRIGO);
+        p.setActivo(true);
+        p.setVisibleWeb(true);
+        return p;
     }
 
     private static ItemCarrito item() {

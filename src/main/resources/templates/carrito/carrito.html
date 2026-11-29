@@ -5,6 +5,8 @@
           problemasPorCodigo (Map<codigo, mensaje>), sePuedeConfirmar.
   Acciones: POST /carrito/actualizar (codigo, cantidad; 0 quita) · POST /carrito/quitar (codigo).
   En móvil cada línea es una tarjeta y el total queda fijo encima del óvalo de navegación.
+  Sin recargar (carrito.js): las mismas acciones con la cabecera X-Hoseg-Parcial devuelven solo
+  el fragmento "contenido", que se reemplaza en pantalla; data-unidades lleva el contador del navbar.
 -->
 <html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       th:replace="~{layout/base :: pagina(titulo='Carrito · HÖSÉG', activa='carrito',
@@ -17,7 +19,9 @@
     <th:block th:replace="~{fragments/avisos :: avisos}"/>
 
     <th:block th:replace="~{fragments/cabecera :: cabecera('Carrito', 'Tu carrito', null)}"/>
+    <p class="visually-hidden" aria-live="polite" data-carrito-anuncio></p>
 
+    <div th:fragment="contenido" data-carrito th:attr="data-unidades=${unidades},data-vacio=${vacio}">
     <div class="container">
         <!-- Vacío -->
         <div class="hs-vacio hs-entrada" style="--hs-i: 2" th:if="${vacio}">
@@ -29,12 +33,13 @@
 
         <div class="row g-4 hs-entrada" style="--hs-i: 2" th:unless="${vacio}">
             <!-- Líneas -->
-            <section class="col-12 col-lg-8" aria-label="Productos del carrito">
-                <article class="hs-linea" th:each="i : ${items}"
+            <section class="col-12 col-lg-8" aria-label="Productos del carrito" tabindex="-1" data-carrito-lineas>
+                <article class="hs-linea" th:each="i : ${items}" th:attr="data-linea=${i.codigoProducto}"
                          th:classappend="${problemasPorCodigo[i.codigoProducto] != null} ? 'hs-linea--problema'">
                     <a class="hs-linea__imagen" th:href="@{/tienda/{c}(c=${i.codigoProducto})}" tabindex="-1" aria-hidden="true">
-                        <img th:if="${i.urlImagen != null}" th:src="${i.urlImagen}" alt="">
-                        <i th:unless="${i.urlImagen != null}" class="bi" th:classappend="${i.tipoCompromiso?.icono ?: 'bi-bag'}"></i>
+                        <img th:if="${i.urlImagen != null}" th:src="@{${i.urlImagen}}" alt=""
+                             onerror="this.nextElementSibling.hidden = false; this.remove()">
+                        <i th:hidden="${i.urlImagen != null}" class="bi" th:classappend="${i.tipoCompromiso?.icono ?: 'bi-bag'}"></i>
                     </a>
                     <div>
                         <div class="d-flex justify-content-between gap-2">
@@ -119,6 +124,7 @@
         </div>
         <a th:if="${sePuedeConfirmar}" class="hs-btn hs-btn--primario hs-brillo" th:href="@{/carrito/confirmar}">Confirmar</a>
         <span th:unless="${sePuedeConfirmar}" class="hs-btn hs-btn--deshabilitado">Revisa tu carrito</span>
+    </div>
     </div>
 </main>
 </body>

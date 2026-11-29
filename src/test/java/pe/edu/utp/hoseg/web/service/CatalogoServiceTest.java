@@ -138,13 +138,19 @@ class CatalogoServiceTest {
         assertThat(casaca.tallas()).containsExactly("M", "L", "XL");   // orden de talla, no alfabético
         assertThat(casaca.precio()).isEqualByComparingTo("249.90");    // el menor entre variantes
         assertThat(casaca.disponible()).isTrue();                      // basta una talla con stock
+        // "Agregar" de la tarjeta: cada talla con su código; con tallas hay que elegir
+        assertThat(casaca.variantes()).extracting(v -> v.codigo() + ":" + v.disponible())
+                .containsExactly("HSG-CAS-002:true", "HSG-CAS-001:false", "HSG-CAS-004:true");
+        assertThat(casaca.codigoDirecto()).isNull();
 
         TarjetaProducto gorro = tarjetas.get(1);
         assertThat(gorro.tallas()).containsExactly("Única");           // talla NULL se muestra como Única
         assertThat(gorro.disponible()).isFalse();
         assertThat(gorro.tipoCompromiso()).isEqualTo(TipoCompromiso.ARBOL);
+        assertThat(gorro.codigoDirecto()).isNull();                    // talla única pero agotada
 
         assertThat(tarjetas.get(2).tipoCompromiso()).isNull();         // sin compromiso: sin badge
+        assertThat(tarjetas.get(2).codigoDirecto()).isEqualTo("HSG-ACC-007");   // talla única: un toque
     }
 
     @Test
@@ -160,6 +166,34 @@ class CatalogoServiceTest {
 
         assertThat(destacados).extracting(TarjetaProducto::nombre)
                 .containsExactly("Casaca", "Gorro", "Chaleco", "Bufanda");
+    }
+
+    @Test
+    void cadaModeloTieneUnaSolaFotoSinImportarLaTalla() {
+        String bucket = "https://abc.supabase.co/storage/v1/object/public/imagenes";
+        CatalogoService conBucket = new CatalogoService(productoRepository, categoriaRepository, coleccionRepository, bucket + "/");
+        // Solo la L tiene url_imagen; la M (primer código) y la XL (talla nueva) no
+        Producto m = producto("HSG-CAS-001", "Casaca Älpafill Cusco", "M", "259.90", 5, TipoCompromiso.ABRIGO, true);
+        Producto l = producto("HSG-CAS-002", "Casaca Älpafill Cusco", "L", "259.90", 5, TipoCompromiso.ABRIGO, true);
+        Producto xl = producto("HSG-CAS-004", "Casaca Älpafill Cusco", "XL", "259.90", 5, TipoCompromiso.ABRIGO, true);
+        l.setUrlImagen("productos/HSG-CAS-001.jpg");
+        Producto gorro = producto("HSG-ACC-001", "Gorro de lana Layo", null, "49.90", 5, TipoCompromiso.ARBOL, true);
+        Producto bufanda = producto("HSG-ACC-002", "Bufanda Paucartambo", null, "39.90", 5, TipoCompromiso.ARBOL, true);
+        bufanda.setUrlImagen("https://otro.cdn/bufanda.png");
+        String fotoCasaca = bucket + "/productos/HSG-CAS-001.jpg";
+
+        when(productoRepository.findByActivoTrueAndVisibleWebTrueOrderByCodigoAsc()).thenReturn(List.of(m, l, xl, gorro, bufanda));
+        assertThat(conBucket.tarjetas()).extracting(TarjetaProducto::urlImagen).containsExactly(
+                fotoCasaca,
+                bucket + "/productos/HSG-ACC-001.jpg",   // sin url_imagen: la foto con el código de su primera talla
+                "https://otro.cdn/bufanda.png");          // una URL completa se respeta
+
+        // Detalle desde la XL y carrito de la XL: la misma foto que la tarjeta
+        when(productoRepository.findByCodigoAndActivoTrueAndVisibleWebTrue("HSG-CAS-004")).thenReturn(Optional.of(xl));
+        when(productoRepository.findByNombreAndActivoTrueAndVisibleWebTrueOrderByCodigoAsc("Casaca Älpafill Cusco"))
+                .thenReturn(List.of(xl, l, m));                                       // el orden de llegada no importa
+        assertThat(conBucket.detalle("HSG-CAS-004").urlImagen()).isEqualTo(fotoCasaca);
+        assertThat(conBucket.imagenDelModelo(xl)).isEqualTo(fotoCasaca);
     }
 
     private static Producto producto(String codigo, String nombre, String talla, String precio, int stock,

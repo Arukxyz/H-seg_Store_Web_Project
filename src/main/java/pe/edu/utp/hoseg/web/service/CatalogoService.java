@@ -1,5 +1,6 @@
 package pe.edu.utp.hoseg.web.service;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pe.edu.utp.hoseg.web.dto.DetalleProducto;
@@ -41,16 +42,22 @@ public class CatalogoService {
     private static final List<String> ORDEN_TALLAS = List.of("XS", "S", "M", "L", "XL", "XXL");
     private static final int RELACIONADOS = 4;
 
+    /** Carpeta del bucket con las fotos de productos, nombradas por código: productos/HSG-CAS-001.jpg. */
+    static final String CARPETA_PRODUCTOS = "productos/";
+
     private final ProductoRepository productoRepository;
     private final CategoriaRepository categoriaRepository;
     private final ColeccionRepository coleccionRepository;
+    private final String baseImagenes;
 
     public CatalogoService(ProductoRepository productoRepository,
                            CategoriaRepository categoriaRepository,
-                           ColeccionRepository coleccionRepository) {
+                           ColeccionRepository coleccionRepository,
+                           @Value("${hoseg.imagenes.base-url:/images}") String baseImagenes) {
         this.productoRepository = productoRepository;
         this.categoriaRepository = categoriaRepository;
         this.coleccionRepository = coleccionRepository;
+        this.baseImagenes = UrlImagen.base(baseImagenes);
     }
 
     /** Todas las tarjetas del catálogo visible, una por nombre de producto. */
@@ -136,11 +143,7 @@ public class CatalogoService {
                 .orElseThrow(() -> new RecursoNoEncontradoException("Producto no disponible: " + codigo));
         List<Producto> modelo = productoRepository.findByNombreAndActivoTrueAndVisibleWebTrueOrderByCodigoAsc(elegido.getNombre());
 
-        List<VarianteProducto> variantes = modelo.stream()
-                .sorted(Comparator.comparingInt(p -> posicionTalla(p.getTallaMostrada())))
-                .map(p -> new VarianteProducto(p.getCodigo(), p.getTallaMostrada(), p.getPrecio(),
-                        p.estaDisponible(), Math.max(p.getStockComercial(), 0), p.quedanPocas()))
-                .toList();
+        List<VarianteProducto> variantes = variantes(modelo);
 
         List<TarjetaProducto> relacionados = modelosVisibles().values().stream()
                 .filter(m -> m.get(0).getCategoria().equals(elegido.getCategoria()))
@@ -175,6 +178,15 @@ public class CatalogoService {
             throw new NegocioException(producto.getNombre() + " (" + producto.getTallaMostrada() + ") está agotado.");
         }
         return producto;
+    }
+
+    /**
+     * Foto del modelo al que pertenece esta talla, para el carrito: la misma que en el
+     * catálogo y el detalle, aunque esta fila no tenga url_imagen.
+     */
+    public String imagenDelModelo(Producto producto) {
+        List<Producto> modelo = productoRepository.findByNombreAndActivoTrueAndVisibleWebTrueOrderByCodigoAsc(producto.getNombre());
+        return imagen(modelo.isEmpty() ? List.of(producto) : modelo);
     }
 
     // ---------- Panel (4.3, CU-17) ----------
@@ -242,7 +254,17 @@ public class CatalogoService {
                 compromiso(variantes),
                 tallas,
                 variantes.stream().anyMatch(Producto::estaDisponible),
-                imagen(variantes));
+                imagen(variantes),
+                variantes(variantes));
+    }
+
+    /** Tallas de un modelo en orden S → XL ("Única" al final), cada una con su código y stock. */
+    private List<VarianteProducto> variantes(List<Producto> modelo) {
+        return modelo.stream()
+                .sorted(Comparator.comparingInt(p -> posicionTalla(p.getTallaMostrada())))
+                .map(p -> new VarianteProducto(p.getCodigo(), p.getTallaMostrada(), p.getPrecio(),
+                        p.estaDisponible(), Math.max(p.getStockComercial(), 0), p.quedanPocas()))
+                .toList();
     }
 
     private static BigDecimal precioDesde(List<Producto> modelo) {
@@ -253,8 +275,20 @@ public class CatalogoService {
         return modelo.stream().filter(Producto::tieneCompromiso).map(Producto::getTipoCompromiso).findFirst().orElse(null);
     }
 
-    private static String imagen(List<Producto> modelo) {
-        return modelo.stream().map(Producto::getUrlImagen).filter(Objects::nonNull).findFirst().orElse(null);
+    /**
+     * Una sola foto por modelo, igual para todas sus tallas. Recorre las tallas por código:
+     * gana la primera que tenga url_imagen. Si ninguna la tiene, se usa la foto nombrada con
+     * el código de la primera talla ({@value #CARPETA_PRODUCTOS}HSG-CAS-001.jpg); si ese archivo
+     * no existe, la plantilla muestra el icono de "sin foto".
+     */
+    private String imagen(List<Producto> modelo) {
+        List<Producto> porCodigo = modelo.stream().sorted(Comparator.comparing(Producto::getCodigo)).toList();
+        String ruta = porCodigo.stream()
+                .map(Producto::getUrlImagen)
+                .filter(CatalogoService::tieneTexto)
+                .findFirst()
+                .orElseGet(() -> CARPETA_PRODUCTOS + porCodigo.get(0).getCodigo() + ".jpg");
+        return UrlImagen.resolver(baseImagenes, ruta);
     }
 
     /** Un modelo es destacado si el panel marcó cualquiera de sus tallas. */

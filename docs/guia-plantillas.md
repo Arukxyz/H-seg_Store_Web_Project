@@ -65,7 +65,7 @@ Lo que el navbar y el footer necesitan del modelo (`menuPrincipal`, `carritoUnid
 </div>
 ```
 
-Recibe un `dto.TarjetaProducto`. Se obtiene de `CatalogoService.tarjetas()` (todo el catálogo visible) o `destacados(n)`. **Una tarjeta = un nombre de producto**, con sus tallas agrupadas; el enlace "Ver detalle" apunta a `/tienda/{codigo}` con el código de la primera talla. Muestra sola la variante "Agotado" y omite el badge si el producto no tiene compromiso.
+Recibe un `dto.TarjetaProducto`. Se obtiene de `CatalogoService.tarjetas()` (todo el catálogo visible) o `destacados(n)`. **Una tarjeta = un nombre de producto**, con sus tallas agrupadas; toda la tarjeta enlaza a `/tienda/{codigo}` con el código de la primera talla (el nombre es un `stretched-link`) y abajo van "Ver detalle" y "Agregar" (bolsa con +). "Agregar" lo activa `carrito.js`: con talla única agrega con un toque; con tallas despliega el selector en la tarjeta (`variantes`, `codigoDirecto()`). Sin JavaScript no aparece. Muestra sola la variante "Agotado" y omite el badge si el producto no tiene compromiso. Si otro contenido trae tarjetas sin recargar, llamar a `window.hsCarrito.activar(contenedor)`.
 
 ### Badge de impacto
 

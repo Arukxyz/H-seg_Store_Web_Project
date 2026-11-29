@@ -2,6 +2,8 @@ package pe.edu.utp.hoseg.web.controller;
 
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -10,9 +12,12 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import pe.edu.utp.hoseg.web.config.ClienteAutenticado;
 import pe.edu.utp.hoseg.web.dto.CompraRegistrada;
+import pe.edu.utp.hoseg.web.dto.RespuestaCarrito;
+import pe.edu.utp.hoseg.web.model.Producto;
 import pe.edu.utp.hoseg.web.dto.DatosEnvioForm;
 import pe.edu.utp.hoseg.web.dto.PagoBilleteraForm;
 import pe.edu.utp.hoseg.web.dto.PagoTarjetaForm;
@@ -56,18 +61,39 @@ public class CarritoController {
         return "carrito/carrito";
     }
 
+    /**
+     * Sin JavaScript: agrega y vuelve a la ficha del producto con el aviso (el cliente
+     * sigue comprando; el carrito está a un toque en el navbar).
+     */
     @PostMapping("/carrito/agregar")
     public String agregar(@RequestParam String codigo,
                           @RequestParam(defaultValue = "1") int cantidad,
                           RedirectAttributes flash) {
         try {
-            carritoService.agregar(catalogoService.paraCarrito(codigo), cantidad);
+            Producto producto = catalogoService.paraCarrito(codigo);
+            carritoService.agregar(producto, cantidad, catalogoService.imagenDelModelo(producto));
             flash.addFlashAttribute("exito", "Agregado al carrito.");
         } catch (NegocioException e) {
             flash.addFlashAttribute("error", e.getMessage());
-            return "redirect:/tienda/" + codigo;
         }
-        return "redirect:/carrito";
+        return "redirect:/tienda/" + codigo;
+    }
+
+    /** Con JavaScript (carrito.js): agrega sin salir de la página y devuelve el nuevo contador. */
+    @PostMapping(value = "/carrito/agregar", headers = TiendaController.CABECERA_PARCIAL)
+    @ResponseBody
+    public ResponseEntity<RespuestaCarrito> agregarEnLinea(@RequestParam String codigo,
+                                                           @RequestParam(defaultValue = "1") int cantidad) {
+        try {
+            Producto producto = catalogoService.paraCarrito(codigo);
+            carritoService.agregar(producto, cantidad, catalogoService.imagenDelModelo(producto));
+            String talla = "Única".equals(producto.getTallaMostrada()) ? "" : " (talla " + producto.getTallaMostrada() + ")";
+            return ResponseEntity.ok(new RespuestaCarrito(true,
+                    producto.getNombre() + talla + " está en tu carrito.", carritoService.totalUnidades()));
+        } catch (NegocioException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(new RespuestaCarrito(false, e.getMessage(), carritoService.totalUnidades()));
+        }
     }
 
     @PostMapping("/carrito/actualizar")
@@ -76,10 +102,26 @@ public class CarritoController {
         return "redirect:/carrito";
     }
 
+    /** − / + sin recargar: devuelve solo el contenido del carrito ya recalculado. */
+    @PostMapping(value = "/carrito/actualizar", headers = TiendaController.CABECERA_PARCIAL)
+    public String actualizarEnLinea(@RequestParam String codigo, @RequestParam int cantidad, Model model) {
+        carritoService.actualizar(codigo, cantidad);
+        prepararResumen(model);
+        return "carrito/carrito :: contenido";
+    }
+
     @PostMapping("/carrito/quitar")
     public String quitar(@RequestParam String codigo) {
         carritoService.quitar(codigo);
         return "redirect:/carrito";
+    }
+
+    /** Quitar sin recargar: devuelve solo el contenido del carrito ya recalculado. */
+    @PostMapping(value = "/carrito/quitar", headers = TiendaController.CABECERA_PARCIAL)
+    public String quitarEnLinea(@RequestParam String codigo, Model model) {
+        carritoService.quitar(codigo);
+        prepararResumen(model);
+        return "carrito/carrito :: contenido";
     }
 
     @GetMapping("/carrito/confirmar")
@@ -210,6 +252,8 @@ public class CarritoController {
         model.addAttribute("total", carritoService.total());
         model.addAttribute("impacto", carritoService.impacto());
         model.addAttribute("vacio", carritoService.estaVacio());
+        // Contador ya actualizado para el navbar cuando el carrito se reemplaza sin recargar
+        model.addAttribute("unidades", carritoService.totalUnidades());
         model.addAttribute("problemasPorCodigo", problemas.stream()
                 .filter(p -> p.codigoProducto() != null)
                 .collect(Collectors.toMap(ProblemaCarrito::codigoProducto, ProblemaCarrito::mensaje, (a, b) -> a)));

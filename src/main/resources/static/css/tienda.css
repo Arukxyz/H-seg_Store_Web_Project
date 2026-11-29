@@ -694,6 +694,31 @@
     border: 1px solid var(--hs-sand);
     border-radius: var(--hs-radius);
     background: var(--hs-card);
+    /* carrito.js: la línea que se quita sale deslizándose */
+    transition: opacity var(--hs-t-pill) var(--hs-ease), transform var(--hs-t-pill) var(--hs-ease-seda);
+}
+
+/* Carrito sin recargar (carrito.js): la línea que cambia de cantidad se atenúa
+   mientras responde el servidor; la que se quita sale hacia la derecha. */
+.hs-linea.is-actualizando {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+.hs-linea.is-saliendo {
+    opacity: 0;
+    transform: translateX(24px);
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hs-linea {
+        transition: none;
+    }
+
+    .hs-linea.is-saliendo {
+        transform: none;
+    }
 }
 
 .hs-linea + .hs-linea {

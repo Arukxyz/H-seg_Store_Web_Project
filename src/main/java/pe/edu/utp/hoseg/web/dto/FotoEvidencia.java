@@ -4,7 +4,8 @@ import java.util.Locale;
 
 /**
  * Una foto real de entrega para la galería "Evidencia de impacto" de Nosotros.
- * Las fotos son archivos en static/images/evidencia/ (no están en la base). El pie sale
+ * Las fotos no están en la base: la lista es fotos-evidencia.txt y los archivos están en
+ * {@code <hoseg.imagenes.base-url>/evidencia/} (static/images o el bucket). El pie sale
  * del nombre del archivo: "02-entrega-de-abrigos-en-omacha.jpg" → "Entrega de abrigos en omacha"
  * (el número inicial solo ordena).
  *

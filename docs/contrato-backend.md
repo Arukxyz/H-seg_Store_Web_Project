@@ -49,7 +49,8 @@ Con la cabecera `X-Hoseg-Parcial` devuelve solo el fragmento `tienda/lista :: re
 - `yaReseno`: si es true, el mismo formulario edita la reseña existente.
 
 Formularios:
-- **Agregar:** `POST /carrito/agregar` con `codigo` (la talla elegida) y `cantidad`.
+- **Agregar:** `POST /carrito/agregar` con `codigo` (la talla elegida) y `cantidad`. Sin JavaScript vuelve a la ficha (`/tienda/{codigo}`) con flash `exito` o `error`; ya no lleva al carrito.
+  Con la cabecera `X-Hoseg-Parcial` (lo usa `carrito.js`, desde el detalle y desde el botón "Agregar" de las tarjetas) responde JSON `RespuestaCarrito` (`ok`, `mensaje`, `unidades`): 200 si se agregó, 409 si el producto ya no se vende o está agotado. Los POST sin formulario toman el token CSRF de `<meta name="_csrf">` del layout.
 - **Reseñar:** `POST /tienda/{codigo}/resenas` con `calificacion` (1 a 5), `titulo` y `comentario` (10 a 1000 caracteres). Al terminar vuelve a `#resenas` con flash.
 
 **`/carrito`**
@@ -59,6 +60,7 @@ Formularios:
 - `sePuedeConfirmar`.
 
 Acciones: `POST /carrito/actualizar` (`codigo`, `cantidad`; 0 quita la línea) y `POST /carrito/quitar` (`codigo`).
+Con la cabecera `X-Hoseg-Parcial` (lo usa `carrito.js`) devuelven solo el fragmento `carrito/carrito :: contenido`, ya recalculado, en vez de redirigir; `data-unidades` lleva el contador del navbar y `data-vacio` si quedó vacío.
 
 **`/carrito/confirmar`**
 - Recibe lo mismo que el carrito, y además:
@@ -169,7 +171,9 @@ Se entra con los usuarios **ADMINISTRADOR** del escritorio (tabla `usuario`), co
 - **Panel:** solo consulta, **sin botones de confirmar ni anular** (eso es del escritorio).
   - `desde` y `hasta`: por defecto, del 1 del mes a hoy.
   - `indicadores`: `pedidosHoy`, `pendientesDePago`, `montoVendido`, `impactoGenerado`, `mensajesNuevos`, `reclamosSinResponder`.
-  - `pedidos`: `codigoComprobante`, `cliente`, `fecha`, `total`, `costoEnvio`, `estado`, `tipoEnvio`, `estadoEnvio`.
+  - `graficos` (GraficosPanel): `fechas` y `ventas` (hasta 7 días con ventas pagadas, hora de Lima), `ticketPromedio`, `pagados`, `pendientes`, `anulados`, `delivery`, `recojo`, `entregados`, `enProceso`. La vista lo deja como JSON en `#datos-graficos`.
+  - **En vivo:** `panel-charts.js` consulta `GET /admin/panel/datos?desde=…&hasta=…` (JSON `DatosPanel`: las cifras de las tarjetas, `impacto` como texto y `graficos`) cada 15 s y actualiza tarjetas `[data-kpi]` y gráficos con animación, sin recargar. Se pausa con la pestaña oculta.
+  - La tabla de pedidos (`pedidos`: `codigoComprobante`, `cliente`, `fecha`, `total`, `costoEnvio`, `estado`, `tipoEnvio`, `estadoEnvio`) está en `/admin/pedidos`.
 - **Catálogo:** `productos` (una fila por talla, con el stock en solo lectura), `destacados`, `maxDestacados` (8) y `vistaPrevia` (el carrusel).
   - `POST /admin/catalogo/{codigo}/visible?visible=…` cambia la visibilidad por talla.
   - `POST /admin/catalogo/{codigo}/destacado?destacado=…` marca o desmarca el modelo entero. Al pasar de 8 vuelve con flash `error`.

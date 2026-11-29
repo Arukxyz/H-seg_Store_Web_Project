@@ -7,7 +7,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.4.4</version>
+        <version>3.4.13</version>
         <relativePath/>
     </parent>
 
@@ -37,6 +37,10 @@
         <guava.version>33.4.0-jre</guava.version>
         <commons-lang3.version>3.18.0</commons-lang3.version>
         <poi.version>5.4.1</poi.version>
+
+        <!-- Driver JDBC fijado (SEG-11): Spring Boot 3.4.13 trae otro más antiguo. Revisar al actualizar.
+             https://jdbc.postgresql.org/changelogs/ -->
+        <postgresql.version>42.7.15</postgresql.version>
     </properties>
 
     <dependencies>
