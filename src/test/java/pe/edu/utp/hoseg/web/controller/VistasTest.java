@@ -1,14 +1,23 @@
 package pe.edu.utp.hoseg.web.controller;
 
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import pe.edu.utp.hoseg.web.config.AdministradorAutenticado;
+import pe.edu.utp.hoseg.web.config.ApiSecurityConfig;
+import pe.edu.utp.hoseg.web.config.TurnoPersonalService;
 import pe.edu.utp.hoseg.web.config.ClienteAutenticado;
 import pe.edu.utp.hoseg.web.config.Sha256ConSaltPasswordEncoder;
 import pe.edu.utp.hoseg.web.dto.*;
@@ -26,6 +35,8 @@ import pe.edu.utp.hoseg.web.service.LogisticaService;
 import pe.edu.utp.hoseg.web.config.JwtTokenProvider;
 
 import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.Collections;
@@ -48,6 +59,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -468,7 +480,7 @@ class VistasTest {
 
     @Test
     void vistasDelPanel() throws Exception {
-        RequestPostProcessor admin = user(ADMIN);
+        RequestPostProcessor admin = personal(ADMIN);
         when(panelAdminService.indicadores(any(LocalDate.class), any(LocalDate.class))).thenReturn(new IndicadoresPanel(
                 2, 3, new BigDecimal("1500.00"), new ImpactoCompra(4, 5), 1, 0));
         when(panelAdminService.pedidos(any(), any())).thenReturn(List.of(new PedidoAdmin("WEB-000113", "Ana Torres", AHORA,
@@ -547,6 +559,93 @@ class VistasTest {
                 .andExpect(redirectedUrl("/admin/login?error"));
     }
 
+    // ---------- Turno del personal (JWT en la cookie HOSEG_TURNO) ----------
+
+    @Autowired private TurnoPersonalService turnoPersonalService;
+    @Autowired private JwtEncoder jwtEncoder;
+
+    /** Miembro del personal con sesión y cookie de turno válida, como queda tras el login real. */
+    private RequestPostProcessor personal(AdministradorAutenticado quien) {
+        Cookie turno = turnoPersonalService.abrir(quien, new MockHttpServletRequest());
+        return request -> {
+            user(quien).postProcessRequest(request);
+            request.setCookies(turno);
+            return request;
+        };
+    }
+
+    private String tokenVencidoDeAdmin() {
+        Instant ahora = Instant.now();
+        // Vencido hace 30 s: dentro del desfase que tolera el decodificador, fuera del turno
+        JwtClaimsSet claims = JwtClaimsSet.builder()
+                .issuer(ApiSecurityConfig.EMISOR)
+                .subject("admin")
+                .issuedAt(ahora.minus(Duration.ofHours(8)))
+                .expiresAt(ahora.minusSeconds(30))
+                .claim("roles", List.of(RolUsuario.ADMINISTRADOR.name()))
+                .build();
+        return jwtEncoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims))
+                .getTokenValue();
+    }
+
+    @Test
+    void elLoginDelPersonalAbreElTurnoConUnaCookieJwt() throws Exception {
+        String guardada = new Sha256ConSaltPasswordEncoder().encode("Admin#2026");
+        when(usuarioDetailsService.loadUserByUsername("admin")).thenReturn(new AdministradorAutenticado(
+                1, "Admin Höség", "admin", guardada, RolUsuario.ADMINISTRADOR, true, false));
+
+        mvc.perform(formLogin("/admin/login").user("admin").password("Admin#2026"))
+                .andExpect(redirectedUrl("/admin/panel"))
+                .andExpect(cookie().httpOnly(TurnoPersonalService.COOKIE, true))
+                .andExpect(cookie().maxAge(TurnoPersonalService.COOKIE, 8 * 3600))
+                .andExpect(cookie().path(TurnoPersonalService.COOKIE, "/"))
+                .andExpect(cookie().attribute(TurnoPersonalService.COOKIE, "SameSite", "Strict"));
+        // Con la contraseña mala no hay turno
+        mvc.perform(formLogin("/admin/login").user("admin").password("mala"))
+                .andExpect(redirectedUrl("/admin/login?error"))
+                .andExpect(cookie().doesNotExist(TurnoPersonalService.COOKIE));
+    }
+
+    @Test
+    void conTurnoVigenteLaCabeceraMuestraLaCuentaRegresivaYLosClaims() throws Exception {
+        mvc.perform(get("/logistica/pedidos").with(personal(LOGISTICA)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-turno-restante=")))
+                .andExpect(content().string(containsString("id=\"modal-turno\"")))
+                .andExpect(content().string(containsString("8 h")))
+                .andExpect(content().string(containsString("/js/turno.js")));
+    }
+
+    @Test
+    void sinTokenOConUnTokenInvalidoLaSesionDelPersonalSeCierra() throws Exception {
+        // Sin cookie: la sesión sola no basta
+        mvc.perform(get("/admin/panel").with(user(ADMIN)))
+                .andExpect(redirectedUrl("/admin/login?turnoVencido"))
+                .andExpect(cookie().maxAge(TurnoPersonalService.COOKIE, 0));
+
+        String valido = turnoPersonalService.abrir(ADMIN, new MockHttpServletRequest()).getValue();
+        int i = valido.lastIndexOf('.') + 5; // un carácter en medio de la firma
+        String alterado = valido.substring(0, i) + (valido.charAt(i) == 'x' ? 'y' : 'x') + valido.substring(i + 1);
+        String deOtroUsuario = turnoPersonalService.abrir(LOGISTICA, new MockHttpServletRequest()).getValue();
+
+        for (String token : List.of(alterado, tokenVencidoDeAdmin(), deOtroUsuario, "no-es-un-jwt")) {
+            mvc.perform(get("/admin/panel").with(user(ADMIN)).cookie(new Cookie(TurnoPersonalService.COOKIE, token)))
+                    .andExpect(redirectedUrl("/admin/login?turnoVencido"));
+        }
+        verify(panelAdminService, never()).graficos(any());
+
+        mvc.perform(get("/admin/login").param("turnoVencido", ""))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Tu turno terminó")));
+    }
+
+    @Test
+    void cerrarSesionBorraLaCookieDelTurno() throws Exception {
+        mvc.perform(post("/admin/logout").with(personal(ADMIN)).with(csrf()))
+                .andExpect(redirectedUrl("/admin/login?salir"))
+                .andExpect(cookie().maxAge(TurnoPersonalService.COOKIE, 0));
+    }
+
     @Test
     void loginRealDeClienteConBcrypt() throws Exception {
         String hash = new BCryptPasswordEncoder(4).encode("Abrigo2026");
@@ -561,7 +660,7 @@ class VistasTest {
 
     @Test
     void ocultarUnaResenaRegistraAlAdministrador() throws Exception {
-        mvc.perform(post("/admin/resenas/1/ocultar").with(user(ADMIN)).with(csrf()))
+        mvc.perform(post("/admin/resenas/1/ocultar").with(personal(ADMIN)).with(csrf()))
                 .andExpect(redirectedUrl("/admin/resenas"));
         verify(resenaService).ocultar(1, 1);
     }
@@ -569,7 +668,7 @@ class VistasTest {
     @Test
     void elCsvDeSuscriptoresSeDescarga() throws Exception {
         when(boletinService.csvActivos()).thenReturn("email,suscrito_en\nana@correo.pe,2026-10-23\n");
-        mvc.perform(get("/admin/suscriptores.csv").with(user(ADMIN)))
+        mvc.perform(get("/admin/suscriptores.csv").with(personal(ADMIN)))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith("text/csv"))
                 .andExpect(content().string(containsString("ana@correo.pe")));
@@ -579,7 +678,7 @@ class VistasTest {
     void elExcelDeSuscriptoresSeDescarga() throws Exception {
         byte[] excel = {1, 2, 3};
         when(boletinService.exportarExcelActivos()).thenReturn(excel);
-        mvc.perform(get("/admin/suscriptores.xlsx").with(user(ADMIN)))
+        mvc.perform(get("/admin/suscriptores.xlsx").with(personal(ADMIN)))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(
                         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
@@ -594,7 +693,7 @@ class VistasTest {
 
     @Test
     void elAvisoDeEstadoDelPedidoSaleUnaSolaVez() throws Exception {
-        mvc.perform(get("/logistica/pedidos").with(user(LOGISTICA))
+        mvc.perform(get("/logistica/pedidos").with(personal(LOGISTICA))
                         .flashAttr("exito", "Estado del pedido actualizado a En ruta."))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Estado del pedido actualizado a En ruta.")))
@@ -618,7 +717,7 @@ class VistasTest {
         when(catalogoService.categorias()).thenReturn(List.of("Casacas", "Chullos"));
         when(catalogoService.colecciones()).thenReturn(List.of("Älpafill"));
 
-        mvc.perform(get("/logistica/inventario").with(user(LOGISTICA)))
+        mvc.perform(get("/logistica/inventario").with(personal(LOGISTICA)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("id=\"modal-editar-producto\"")))
                 .andExpect(content().string(containsString("data-codigo=\"HSG-CAS-001\"")))
@@ -628,7 +727,7 @@ class VistasTest {
 
     @Test
     void editarUnProductoLoGuardaYVuelveAlInventario() throws Exception {
-        mvc.perform(post("/logistica/inventario/HSG-CAS-001/editar").with(user(LOGISTICA)).with(csrf())
+        mvc.perform(post("/logistica/inventario/HSG-CAS-001/editar").with(personal(LOGISTICA)).with(csrf())
                         .param("nombre", "Casaca Älpafill Cusco").param("categoria", "Casacas")
                         .param("coleccion", "").param("talla", "M").param("precio", "249.90")
                         .param("stockMinimo", "4").param("tipoCompromiso", ""))
@@ -639,7 +738,7 @@ class VistasTest {
 
     @Test
     void editarConPrecioInvalidoNoLlegaAlServicio() throws Exception {
-        mvc.perform(post("/logistica/inventario/HSG-CAS-001/editar").with(user(LOGISTICA)).with(csrf())
+        mvc.perform(post("/logistica/inventario/HSG-CAS-001/editar").with(personal(LOGISTICA)).with(csrf())
                         .param("nombre", "Casaca").param("categoria", "Casacas")
                         .param("precio", "0").param("stockMinimo", "3"))
                 .andExpect(redirectedUrl("/logistica/inventario"))

@@ -146,7 +146,18 @@
                 <span class="hs-side-role-badge" sec:authorize="hasRole('LOGISTICA')">Logística</span>
                 <span class="hs-side-role-badge" sec:authorize="hasRole('GESTOR_IMPACTO')">Impacto Social</span>
 
-                <div class="dropdown ms-auto">
+                <!-- Turno: lo que queda del JWT de la cookie HOSEG_TURNO (TurnoJwtFilter).
+                     Abre el modal "Mi turno" con los claims del token. -->
+                <button type="button" class="hs-turno ms-auto" th:if="${turno}" data-bs-toggle="modal"
+                    data-bs-target="#modal-turno" aria-haspopup="dialog"
+                    th:attr="data-turno-restante=${turno.segundosRestantes()},data-turno-total=${turno.segundosTotales()}"
+                    th:title="|Tu turno vence a las ${#temporals.format(turno.venceEnLima(), 'HH:mm')}|">
+                    <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+                    <span class="d-none d-sm-inline">Turno</span>
+                    <span class="hs-turno__reloj" data-turno-reloj aria-live="off">--:--:--</span>
+                </button>
+
+                <div class="dropdown" th:classappend="${turno} ? '' : 'ms-auto'">
                     <button class="hs-admin-user-btn dropdown-toggle" type="button" data-bs-toggle="dropdown"
                         aria-expanded="false">
                         <span class="hs-avatar" aria-hidden="true"
@@ -179,8 +190,62 @@
             <th:block th:replace="${contenido}" />
         </div>
     </div>
+
+    <!-- Modal "Mi turno": los claims del JWT que gobierna la sesión del personal -->
+    <div class="modal fade" id="modal-turno" tabindex="-1" aria-labelledby="modal-turno-titulo" aria-hidden="true"
+        th:if="${turno}">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="modal-turno-titulo">
+                        <i class="bi bi-shield-lock me-2" aria-hidden="true"></i>Mi turno
+                    </h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small text-body-secondary">
+                        Al iniciar sesión el portal emitió un <strong>token JWT firmado (HS256)</strong> que dura
+                        tu turno. Se verifica en cada página: si vence o se altera, la sesión se cierra sola.
+                    </p>
+                    <div class="alert alert-warning small py-2 d-none" role="alert" data-turno-aviso>
+                        <i class="bi bi-alarm me-1" aria-hidden="true"></i>Tu turno está por terminar.
+                    </div>
+                    <dl class="row small mb-3">
+                        <dt class="col-5">Quedan</dt>
+                        <dd class="col-7 fw-semibold" data-turno-reloj>--:--:--</dd>
+                        <dt class="col-5">Usuario <code>sub</code></dt>
+                        <dd class="col-7" th:text="${turno.usuario()}">admin</dd>
+                        <dt class="col-5">Rol <code>roles</code></dt>
+                        <dd class="col-7" th:text="${turno.rol()}">ADMINISTRADOR</dd>
+                        <dt class="col-5">Emitido <code>iat</code></dt>
+                        <dd class="col-7" th:text="${#temporals.format(turno.emitidoEnLima(), 'dd/MM/yyyy HH:mm:ss')}">
+                            02/12/2026 10:00:00</dd>
+                        <dt class="col-5">Vence <code>exp</code></dt>
+                        <dd class="col-7" th:text="${#temporals.format(turno.venceEnLima(), 'dd/MM/yyyy HH:mm:ss')}">
+                            02/12/2026 18:00:00</dd>
+                        <dt class="col-5">Duración del turno</dt>
+                        <dd class="col-7" th:text="${turno.duracionTexto()}">8 h</dd>
+                        <dt class="col-5">Emisor <code>iss</code></dt>
+                        <dd class="col-7">hoseg-web</dd>
+                    </dl>
+                    <label for="turno-token" class="form-label small fw-semibold">
+                        Token (sirve también para la API con <code>Authorization: Bearer</code>)
+                    </label>
+                    <textarea id="turno-token" class="form-control font-monospace small" rows="4" readonly
+                        th:text="${turno.token()}"></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-turno-copiar>
+                        <i class="bi bi-clipboard me-1" aria-hidden="true"></i>Copiar token
+                    </button>
+                    <button type="button" class="btn btn-primary btn-sm" data-bs-dismiss="modal">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
     <script th:src="@{/webjars/bootstrap/js/bootstrap.bundle.min.js}" defer></script>
     <script th:src="@{/js/admin.js}" defer></script>
+    <script th:src="@{/js/turno.js}" defer></script>
     <script th:src="@{/js/logistica.js}" defer></script>
     <script th:src="@{/js/impacto.js}" defer></script>
     <!-- Chart.js con versión fija e integridad (SRI): una versión nueva del CDN no cambia los gráficos

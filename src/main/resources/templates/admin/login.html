@@ -64,6 +64,10 @@
                 <i class="bi bi-lock" aria-hidden="true"></i>
                 <span>Tu usuario no tiene acceso al portal web.</span>
             </div>
+            <div th:if="${param.turnoVencido}" class="hs-notice hs-notice--warning" role="alert">
+                <i class="bi bi-hourglass-bottom" aria-hidden="true"></i>
+                <span>Tu turno terminó: el token de acceso venció o no es válido. Inicia sesión de nuevo.</span>
+            </div>
             <div th:if="${param.salir}" class="hs-notice hs-notice--success" role="status">
                 <i class="bi bi-check-circle" aria-hidden="true"></i>
                 <span>Cerraste sesión correctamente.</span>

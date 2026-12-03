@@ -23,6 +23,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import pe.edu.utp.hoseg.web.model.RolUsuario;
 import pe.edu.utp.hoseg.web.service.BloqueoAccesoService;
 import pe.edu.utp.hoseg.web.service.ClienteDetailsService;
@@ -39,17 +40,24 @@ import java.util.stream.Collectors;
 public class SecurityConfig {
 
     private final BloqueoAccesoService bloqueoAccesoService;
+    private final TurnoPersonalService turnoPersonalService;
 
-    public SecurityConfig(BloqueoAccesoService bloqueoAccesoService) {
+    public SecurityConfig(BloqueoAccesoService bloqueoAccesoService, TurnoPersonalService turnoPersonalService) {
         this.bloqueoAccesoService = bloqueoAccesoService;
+        this.turnoPersonalService = turnoPersonalService;
     }
 
+    /**
+     * Panel del personal. La sesión mantiene el login; el JWT de la cookie de turno
+     * fija cuánto dura y se verifica en cada petición (TurnoJwtFilter).
+     */
     @Bean
     @Order(1)
     SecurityFilterChain cadenaPersonal(HttpSecurity http, UsuarioDetailsService usuarioDetailsService) throws Exception {
         http
                 .securityMatcher("/admin/**", "/logistica/**", "/gestion-impacto/**")
                 .authenticationManager(gestor(usuarioDetailsService, new Sha256ConSaltPasswordEncoder()))
+                .addFilterBefore(new TurnoJwtFilter(turnoPersonalService), AuthorizationFilter.class)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/admin/login").permitAll()
                         .requestMatchers("/admin/**").hasRole(RolUsuario.ADMINISTRADOR.name())
@@ -63,6 +71,7 @@ public class SecurityConfig {
                         .permitAll())
                 .logout(logout -> logout
                         .logoutUrl("/admin/logout")
+                        .deleteCookies(TurnoPersonalService.COOKIE)
                         .logoutSuccessUrl("/admin/login?salir")
                         .permitAll());
         return http.build();
@@ -139,7 +148,10 @@ public class SecurityConfig {
         };
     }
 
-    /** Redirige a cada miembro del personal según su rol; ENCARGADO solo usa el escritorio. */
+    /**
+     * Redirige a cada miembro del personal según su rol y le abre el turno (cookie con
+     * el JWT). ENCARGADO solo usa el escritorio: no recibe turno.
+     */
     private void ingresoPersonal(HttpServletRequest request, HttpServletResponse response,
                                  Authentication autenticacion) throws IOException {
         bloqueoAccesoService.ingresoDeUsuario(autenticacion.getName());
@@ -148,17 +160,22 @@ public class SecurityConfig {
                 .collect(Collectors.toSet());
 
         String ctx = request.getContextPath();
+        String destino;
         if (roles.contains("ROLE_" + RolUsuario.ADMINISTRADOR.name())) {
-            response.sendRedirect(ctx + "/admin/panel");
+            destino = "/admin/panel";
         } else if (roles.contains("ROLE_" + RolUsuario.LOGISTICA.name())) {
-            response.sendRedirect(ctx + "/logistica/pedidos");
+            destino = "/logistica/pedidos";
         } else if (roles.contains("ROLE_" + RolUsuario.GESTOR_IMPACTO.name())) {
             // Como los demás roles, entra por la primera opción de su menú
-            response.sendRedirect(ctx + "/gestion-impacto/donaciones");
+            destino = "/gestion-impacto/donaciones";
         } else {
             new SecurityContextLogoutHandler().logout(request, response, autenticacion);
             response.sendRedirect(ctx + "/admin/login?sinPermiso");
+            return;
         }
+        AdministradorAutenticado personal = (AdministradorAutenticado) autenticacion.getPrincipal();
+        response.addCookie(turnoPersonalService.abrir(personal, request));
+        response.sendRedirect(ctx + destino);
     }
 
     private static String motivo(AuthenticationException error, Optional<Integer> bloqueo) {
