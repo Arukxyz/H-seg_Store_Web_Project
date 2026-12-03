@@ -128,10 +128,21 @@ public class CafeService {
         cartaRepository.save(c);
     }
 
-    /** Baja lógica: nunca DELETE, para poder reactivarlo. */
+    /** Baja lógica: lo oculta de /cafe y se puede reactivar. */
     @Transactional
     public void cambiarActivoItem(Integer id, boolean activo) {
         buscarItem(id).setActivo(activo);
+    }
+
+    /**
+     * Borrado físico de un ítem de la carta. Se puede porque ninguna tabla referencia
+     * cafe_carta (la carta no se vende por el portal). Devuelve el nombre para el aviso.
+     */
+    @Transactional
+    public String eliminarItem(Integer id) {
+        CafeCarta item = buscarItem(id);
+        cartaRepository.delete(item);
+        return item.getNombre();
     }
 
     public List<CafeLocal> localesParaEditar() {

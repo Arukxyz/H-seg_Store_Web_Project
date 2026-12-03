@@ -5,6 +5,8 @@ import org.springframework.transaction.annotation.Transactional;
 import pe.edu.utp.hoseg.web.dto.LineaLogisticaVista;
 import pe.edu.utp.hoseg.web.dto.PedidoLogisticaVista;
 import pe.edu.utp.hoseg.web.dto.ProductoEdicionForm;
+import pe.edu.utp.hoseg.web.dto.ProductoNuevoForm;
+import pe.edu.utp.hoseg.web.dto.ProveedorForm;
 import pe.edu.utp.hoseg.web.model.Envio;
 import pe.edu.utp.hoseg.web.model.EstadoEnvio;
 import pe.edu.utp.hoseg.web.model.EstadoPedidoProveedor;
@@ -22,8 +24,8 @@ import pe.edu.utp.hoseg.web.repository.ProveedorRepository;
 
 import java.time.OffsetDateTime;
 import java.util.List;
-import java.math.BigDecimal;
-import pe.edu.utp.hoseg.web.model.TipoCompromiso;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional(readOnly = true)
@@ -111,32 +113,29 @@ public class LogisticaService {
         }
     }
 
-        @Transactional
-    public void crearProducto(String codigo, String nombre, String categoria, String coleccion,
-                              String talla, BigDecimal precio, int stockInicial, int stockMinimo,
-                              TipoCompromiso tipoCompromiso) {
-        if (codigo == null || codigo.isBlank() || nombre == null || nombre.isBlank()) {
-            throw new NegocioException("El código y el nombre del producto son obligatorios.");
-        }
-        String codLimpio = codigo.trim().toUpperCase();
-        if (productoRepository.existsById(codLimpio)) {
-            throw new NegocioException("Ya existe un producto con el código " + codLimpio + ".");
-        }
-        if (precio == null || precio.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new NegocioException("El precio debe ser mayor a cero.");
+    /**
+     * Alta de una variante desde el modal "Nuevo producto". El formato de cada campo
+     * ya lo validó el DTO (@Valid); aquí van las reglas que dependen de la base:
+     * código único y categoría/colección existentes.
+     */
+    @Transactional
+    public void crearProducto(ProductoNuevoForm form) {
+        String codigo = form.getCodigo().trim().toUpperCase();
+        if (productoRepository.existsById(codigo)) {
+            throw new NegocioException("Ya existe un producto con el código " + codigo + ".");
         }
         Producto p = new Producto();
-        p.setCodigo(codLimpio);
-        p.setNombre(nombre.trim());
+        p.setCodigo(codigo);
+        p.setNombre(form.getNombre().trim());
         p.setMarca("HÖSÉG");
-        p.setCategoria(categoria == null || categoria.isBlank() ? "Prendas" : categoria.trim());
-        p.setColeccion(limpio(coleccion));
-        p.setTalla(limpio(talla));
-        p.setPrecio(precio);
-        p.setStockComercial(Math.max(0, stockInicial));
+        p.setCategoria(categoriaExistente(form.getCategoria()));
+        p.setColeccion(coleccionExistente(form.getColeccion()));
+        p.setTalla(limpio(form.getTalla()));
+        p.setPrecio(form.getPrecio());
+        p.setStockComercial(form.getStockInicial());
         p.setStockComprometido(0);
-        p.setStockMinimo(Math.max(0, stockMinimo));
-        p.setTipoCompromiso(tipoCompromiso);
+        p.setStockMinimo(form.getStockMinimo());
+        p.setTipoCompromiso(form.getTipoCompromiso());
         p.setVisibleWeb(true);
         p.setActivo(true);
         p.setDestacado(false);
@@ -153,15 +152,8 @@ public class LogisticaService {
         Producto p = productoRepository.findById(codigo)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Producto no encontrado: " + codigo));
 
-        // categoria y coleccion son claves foráneas por nombre (tablas categoria y coleccion, 07)
-        String categoria = form.getCategoria().trim();
-        if (!categoriaRepository.existsById(categoria)) {
-            throw new NegocioException("La categoría «" + categoria + "» no existe.");
-        }
-        String coleccion = limpio(form.getColeccion());
-        if (coleccion != null && !coleccionRepository.existsById(coleccion)) {
-            throw new NegocioException("La colección «" + coleccion + "» no existe.");
-        }
+        String categoria = categoriaExistente(form.getCategoria());
+        String coleccion = coleccionExistente(form.getColeccion());
 
         p.setNombre(form.getNombre().trim());
         p.setCategoria(categoria);
@@ -170,6 +162,23 @@ public class LogisticaService {
         p.setPrecio(form.getPrecio());
         p.setStockMinimo(form.getStockMinimo());
         p.setTipoCompromiso(form.getTipoCompromiso());
+    }
+
+    // categoria y coleccion son claves foráneas por nombre (tablas categoria y coleccion, 07)
+    private String categoriaExistente(String nombre) {
+        String categoria = nombre.trim();
+        if (!categoriaRepository.existsById(categoria)) {
+            throw new NegocioException("La categoría «" + categoria + "» no existe.");
+        }
+        return categoria;
+    }
+
+    private String coleccionExistente(String nombre) {
+        String coleccion = limpio(nombre);
+        if (coleccion != null && !coleccionRepository.existsById(coleccion)) {
+            throw new NegocioException("La colección «" + coleccion + "» no existe.");
+        }
+        return coleccion;
     }
 
     // ---------- 3. Proveedores y órdenes a talleres ----------
@@ -182,18 +191,41 @@ public class LogisticaService {
         return pedidoProveedorRepository.todosConDetalle();
     }
 
+    /** Cuántas órdenes tiene cada taller (id → cantidad), a partir de las ya cargadas. */
+    public static Map<Integer, Long> ordenesPorProveedor(List<PedidoProveedor> ordenes) {
+        return ordenes.stream()
+                .collect(Collectors.groupingBy(o -> o.getProveedor().getId(), Collectors.counting()));
+    }
+
+    /** El formato (nombre obligatorio, RUC de 11 dígitos, teléfono) lo valida ProveedorForm. */
     @Transactional
-    public void registrarProveedor(String nombreTaller, String ruc, String contacto, String telefono) {
-        if (nombreTaller == null || nombreTaller.isBlank()) {
-            throw new NegocioException("Ingresa el nombre del taller o proveedor.");
-        }
+    public void registrarProveedor(ProveedorForm form) {
         Proveedor p = new Proveedor();
-        p.setNombreTaller(nombreTaller.trim());
-        p.setRuc(limpio(ruc));
-        p.setContacto(limpio(contacto));
-        p.setTelefono(limpio(telefono));
+        p.setNombreTaller(form.getNombreTaller().trim());
+        p.setRuc(limpio(form.getRuc()));
+        p.setContacto(limpio(form.getContacto()));
+        p.setTelefono(limpio(form.getTelefono()));
         p.setActivo(true);
         proveedorRepository.save(p);
+    }
+
+    /**
+     * Borrado físico de un taller, solo si nunca recibió órdenes: pedido_proveedor
+     * lo referencia y esas órdenes son el historial de lo que ingresó al inventario.
+     * Devuelve el nombre del taller eliminado para el aviso.
+     */
+    @Transactional
+    public String eliminarProveedor(Integer id) {
+        Proveedor proveedor = proveedorRepository.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Proveedor no encontrado: " + id));
+        long ordenes = pedidoProveedorRepository.countByProveedorId(id);
+        if (ordenes > 0) {
+            throw new NegocioException("No se puede eliminar «" + proveedor.getNombreTaller() + "»: tiene "
+                    + ordenes + (ordenes == 1 ? " orden registrada" : " órdenes registradas")
+                    + " y se perdería el historial de lo que ingresó al inventario.");
+        }
+        proveedorRepository.delete(proveedor);
+        return proveedor.getNombreTaller();
     }
 
     @Transactional

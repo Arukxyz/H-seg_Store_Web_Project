@@ -11,6 +11,7 @@ import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -21,11 +22,13 @@ import pe.edu.utp.hoseg.web.config.TurnoPersonalService;
 import pe.edu.utp.hoseg.web.config.ClienteAutenticado;
 import pe.edu.utp.hoseg.web.config.Sha256ConSaltPasswordEncoder;
 import pe.edu.utp.hoseg.web.dto.*;
+import pe.edu.utp.hoseg.web.model.CafeCarta;
 import pe.edu.utp.hoseg.web.model.EstadoDonacion;
 import pe.edu.utp.hoseg.web.model.EstadoEnvio;
 import pe.edu.utp.hoseg.web.model.EstadoResena;
 import pe.edu.utp.hoseg.web.model.EstadoVenta;
 import pe.edu.utp.hoseg.web.model.Producto;
+import pe.edu.utp.hoseg.web.model.Proveedor;
 import pe.edu.utp.hoseg.web.model.RolUsuario;
 import pe.edu.utp.hoseg.web.model.TipoCompromiso;
 import pe.edu.utp.hoseg.web.model.TipoEnvio;
@@ -744,6 +747,115 @@ class VistasTest {
                 .andExpect(redirectedUrl("/logistica/inventario"))
                 .andExpect(flash().attribute("error", "El precio debe ser mayor a cero."));
         verify(logisticaService, never()).editarProducto(anyString(), any());
+    }
+
+    // ---------- Nuevo producto y talleres con DTO validado ----------
+
+    @Test
+    void nuevoProductoValidoLlegaAlServicioComoDto() throws Exception {
+        mvc.perform(post("/logistica/inventario/nuevo").with(personal(LOGISTICA)).with(csrf())
+                        .param("codigo", "hsg-cas-010").param("nombre", "Casaca Andina").param("categoria", "Casacas")
+                        .param("coleccion", "").param("talla", "M").param("precio", "259.90")
+                        .param("stockInicial", "12").param("stockMinimo", "3").param("tipoCompromiso", "ABRIGO"))
+                .andExpect(redirectedUrl("/logistica/inventario"))
+                .andExpect(flash().attribute("exito", "Producto HSG-CAS-010 registrado en el catálogo e inventario."));
+        verify(logisticaService).crearProducto(any(ProductoNuevoForm.class));
+    }
+
+    @Test
+    void nuevoProductoInvalidoNoLlegaAlServicio() throws Exception {
+        mvc.perform(post("/logistica/inventario/nuevo").with(personal(LOGISTICA)).with(csrf())
+                        .param("codigo", "HSG CAS 010").param("nombre", "Casaca").param("categoria", "Casacas")
+                        .param("precio", "259.90").param("stockInicial", "5").param("stockMinimo", "3"))
+                .andExpect(redirectedUrl("/logistica/inventario"))
+                .andExpect(flash().attribute("error",
+                        "El código solo admite letras, números y guiones (ej. HSG-CAS-010)."));
+        mvc.perform(post("/logistica/inventario/nuevo").with(personal(LOGISTICA)).with(csrf())
+                        .param("codigo", "HSG-CAS-010").param("nombre", "Casaca").param("categoria", "Casacas")
+                        .param("precio", "0").param("stockInicial", "5").param("stockMinimo", "3"))
+                .andExpect(flash().attribute("error", "El precio debe ser mayor a cero."));
+        mvc.perform(post("/logistica/inventario/nuevo").with(personal(LOGISTICA)).with(csrf())
+                        .param("codigo", "HSG-CAS-010").param("nombre", "Casaca").param("categoria", "Casacas")
+                        .param("precio", "100").param("stockInicial", "-1").param("stockMinimo", "3"))
+                .andExpect(flash().attribute("error", "El stock inicial no puede ser negativo."));
+        verify(logisticaService, never()).crearProducto(any());
+    }
+
+    @Test
+    void registrarTallerValidaElRucYElNombre() throws Exception {
+        mvc.perform(post("/logistica/proveedores").with(personal(LOGISTICA)).with(csrf())
+                        .param("nombreTaller", "Taller Textil Andino").param("ruc", "2050364"))
+                .andExpect(redirectedUrl("/logistica/proveedores"))
+                .andExpect(flash().attribute("error", "El RUC debe tener exactamente 11 dígitos."));
+        mvc.perform(post("/logistica/proveedores").with(personal(LOGISTICA)).with(csrf())
+                        .param("nombreTaller", " ").param("ruc", ""))
+                .andExpect(flash().attribute("error", "Ingresa el nombre del taller o proveedor."));
+        verify(logisticaService, never()).registrarProveedor(any());
+
+        mvc.perform(post("/logistica/proveedores").with(personal(LOGISTICA)).with(csrf())
+                        .param("nombreTaller", "Taller Textil Andino").param("ruc", "20503644968")
+                        .param("contacto", "Rosa Quispe").param("telefono", "987 654 321"))
+                .andExpect(flash().attribute("exito", "Proveedor registrado correctamente."));
+        verify(logisticaService).registrarProveedor(any(ProveedorForm.class));
+    }
+
+    // ---------- Eliminar (borrado físico con modal de confirmación) ----------
+
+    @Test
+    void laTablaDeTalleresOfreceEliminarConConfirmacion() throws Exception {
+        Proveedor taller = new Proveedor();
+        ReflectionTestUtils.setField(taller, "id", 3);
+        taller.setNombreTaller("Taller Textil Andino");
+        when(logisticaService.proveedoresActivos()).thenReturn(List.of(taller));
+
+        mvc.perform(get("/logistica/proveedores").with(personal(LOGISTICA)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Talleres registrados")))
+                .andExpect(content().string(containsString("data-eliminar-url=\"/logistica/proveedores/3/eliminar\"")))
+                .andExpect(content().string(containsString("id=\"modal-eliminar\"")))
+                .andExpect(content().string(containsString("/js/eliminar.js")));
+    }
+
+    @Test
+    void eliminarUnTallerSinOrdenesYRechazarUnoConOrdenes() throws Exception {
+        when(logisticaService.eliminarProveedor(3)).thenReturn("Taller Textil Andino");
+        mvc.perform(post("/logistica/proveedores/3/eliminar").with(personal(LOGISTICA)).with(csrf()))
+                .andExpect(redirectedUrl("/logistica/proveedores"))
+                .andExpect(flash().attribute("exito", "Taller «Taller Textil Andino» eliminado."));
+
+        when(logisticaService.eliminarProveedor(4)).thenThrow(new NegocioException("No se puede eliminar: tiene órdenes."));
+        mvc.perform(post("/logistica/proveedores/4/eliminar").with(personal(LOGISTICA)).with(csrf()))
+                .andExpect(redirectedUrl("/logistica/proveedores"))
+                .andExpect(flash().attribute("error", "No se puede eliminar: tiene órdenes."));
+
+        // Solo LOGISTICA: el administrador no puede borrar talleres
+        mvc.perform(post("/logistica/proveedores/3/eliminar").with(personal(ADMIN)).with(csrf()))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void elAdministradorEliminaUnItemDeLaCarta() throws Exception {
+        CafeCarta americano = new CafeCarta();
+        ReflectionTestUtils.setField(americano, "id", 5);
+        americano.setNombre("Americano");
+        americano.setCategoria("Café");
+        americano.setPrecio(new BigDecimal("8.50"));
+        when(cafeService.cartaParaEditar()).thenReturn(List.of(americano));
+        mvc.perform(get("/admin/cafe").with(personal(ADMIN)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-eliminar-url=\"/admin/cafe/carta/5/eliminar\"")));
+
+        when(cafeService.eliminarItem(5)).thenReturn("Americano");
+        mvc.perform(post("/admin/cafe/carta/5/eliminar").with(personal(ADMIN)).with(csrf()))
+                .andExpect(redirectedUrl("/admin/cafe?pestana=carta"))
+                .andExpect(flash().attribute("exito", "«Americano» se eliminó de la carta."));
+        verify(cafeService).eliminarItem(5);
+
+        // Sin CSRF o con otro rol no se borra nada
+        mvc.perform(post("/admin/cafe/carta/5/eliminar").with(personal(ADMIN))).andExpect(status().isForbidden());
+        mvc.perform(post("/admin/cafe/carta/5/eliminar").with(personal(LOGISTICA)).with(csrf()))
+                .andExpect(status().isForbidden());
+        verify(cafeService).eliminarItem(5);
     }
 
     // ---------- Datos de ejemplo ----------

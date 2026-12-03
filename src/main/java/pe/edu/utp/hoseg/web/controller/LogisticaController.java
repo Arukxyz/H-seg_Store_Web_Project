@@ -14,7 +14,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import pe.edu.utp.hoseg.web.config.AdministradorAutenticado;
 import pe.edu.utp.hoseg.web.dto.ProductoEdicionForm;
+import pe.edu.utp.hoseg.web.dto.ProductoNuevoForm;
+import pe.edu.utp.hoseg.web.dto.ProveedorForm;
 import pe.edu.utp.hoseg.web.model.EstadoEnvio;
+import pe.edu.utp.hoseg.web.model.PedidoProveedor;
 import pe.edu.utp.hoseg.web.model.Producto;
 import pe.edu.utp.hoseg.web.model.TipoCompromiso;
 import pe.edu.utp.hoseg.web.model.TipoEnvio;
@@ -119,8 +122,10 @@ public class LogisticaController {
 
         @GetMapping("/proveedores")
     public String proveedores(@RequestParam(required = false) String producto, Model model) {
+        List<PedidoProveedor> ordenes = logisticaService.pedidosProveedores();
         model.addAttribute("proveedores", logisticaService.proveedoresActivos());
-        model.addAttribute("ordenes", logisticaService.pedidosProveedores());
+        model.addAttribute("ordenes", ordenes);
+        model.addAttribute("ordenesPorTaller", LogisticaService.ordenesPorProveedor(ordenes));
         model.addAttribute("productos", logisticaService.inventarioActivo());
         model.addAttribute("productoPreseleccionado", producto);
         return "logistica/proveedores";
@@ -128,14 +133,24 @@ public class LogisticaController {
 
 
     @PostMapping("/proveedores")
-    public String crearProveedor(@RequestParam String nombreTaller,
-                                 @RequestParam(required = false) String ruc,
-                                 @RequestParam(required = false) String contacto,
-                                 @RequestParam(required = false) String telefono,
+    public String crearProveedor(@Valid @ModelAttribute ProveedorForm form,
+                                 BindingResult errores,
                                  RedirectAttributes flash) {
+        if (errores.hasErrors()) {
+            flash.addFlashAttribute("error", primerError(errores));
+            return "redirect:/logistica/proveedores";
+        }
+        logisticaService.registrarProveedor(form);
+        flash.addFlashAttribute("exito", "Proveedor registrado correctamente.");
+        return "redirect:/logistica/proveedores";
+    }
+
+    /** Borrado físico; el servicio lo rechaza si el taller ya tiene órdenes. */
+    @PostMapping("/proveedores/{id}/eliminar")
+    public String eliminarProveedor(@PathVariable Integer id, RedirectAttributes flash) {
         try {
-            logisticaService.registrarProveedor(nombreTaller, ruc, contacto, telefono);
-            flash.addFlashAttribute("exito", "Proveedor registrado correctamente.");
+            String taller = logisticaService.eliminarProveedor(id);
+            flash.addFlashAttribute("exito", "Taller «" + taller + "» eliminado.");
         } catch (NegocioException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
@@ -169,24 +184,27 @@ public class LogisticaController {
         return "redirect:/logistica/proveedores";
     }
 
-        @PostMapping("/inventario/nuevo")
-    public String crearProducto(@RequestParam String codigo,
-                                @RequestParam String nombre,
-                                @RequestParam String categoria,
-                                @RequestParam(required = false) String coleccion,
-                                @RequestParam(required = false) String talla,
-                                @RequestParam java.math.BigDecimal precio,
-                                @RequestParam(defaultValue = "0") int stockInicial,
-                                @RequestParam(defaultValue = "3") int stockMinimo,
-                                @RequestParam(required = false) pe.edu.utp.hoseg.web.model.TipoCompromiso tipoCompromiso,
+    @PostMapping("/inventario/nuevo")
+    public String crearProducto(@Valid @ModelAttribute ProductoNuevoForm form,
+                                BindingResult errores,
                                 RedirectAttributes flash) {
+        if (errores.hasErrors()) {
+            flash.addFlashAttribute("error", primerError(errores));
+            return "redirect:/logistica/inventario";
+        }
         try {
-            logisticaService.crearProducto(codigo, nombre, categoria, coleccion, talla, precio, stockInicial, stockMinimo, tipoCompromiso);
-            flash.addFlashAttribute("exito", "Producto " + codigo.toUpperCase() + " registrado en el catálogo e inventario.");
+            logisticaService.crearProducto(form);
+            flash.addFlashAttribute("exito", "Producto " + form.getCodigo().toUpperCase()
+                    + " registrado en el catálogo e inventario.");
         } catch (NegocioException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
         return "redirect:/logistica/inventario";
+    }
+
+    /** Los modales vuelven con un redirect: se muestra el primer error de validación en el aviso. */
+    private static String primerError(BindingResult errores) {
+        return errores.getAllErrors().get(0).getDefaultMessage();
     }
 
 }
