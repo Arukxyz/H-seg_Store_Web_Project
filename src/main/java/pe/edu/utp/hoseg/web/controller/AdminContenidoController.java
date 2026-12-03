@@ -66,6 +66,14 @@ public class AdminContenidoController {
         return "redirect:/admin/cafe?pestana=carta";
     }
 
+    /** Borrado físico (se confirma en el modal "¿Eliminar?" del panel). */
+    @PostMapping("/admin/cafe/carta/{id}/eliminar")
+    public String eliminarItem(@PathVariable Integer id, RedirectAttributes flash) {
+        String nombre = cafeService.eliminarItem(id);
+        flash.addFlashAttribute("exito", "«" + nombre + "» se eliminó de la carta.");
+        return "redirect:/admin/cafe?pestana=carta";
+    }
+
     @PostMapping("/admin/cafe/locales")
     public String guardarLocal(@Valid @ModelAttribute("localForm") LocalCafeForm form, BindingResult errores,
                                Model model, RedirectAttributes flash) {

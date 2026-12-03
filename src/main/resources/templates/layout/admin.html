@@ -191,6 +191,36 @@
         </div>
     </div>
 
+    <!-- Confirmación de borrado físico, compartida por todo el panel (js/eliminar.js).
+         Lo abre cualquier botón con data-bs-target="#modal-eliminar" y data-eliminar-url,
+         data-eliminar-nombre y, opcional, data-eliminar-detalle. -->
+    <div class="modal fade" id="modal-eliminar" tabindex="-1" aria-labelledby="modal-eliminar-titulo"
+        aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form class="modal-content" method="post" th:action="@{/admin/panel}" data-eliminar-form>
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="modal-eliminar-titulo">
+                        <i class="bi bi-trash3 me-2" aria-hidden="true"></i>Confirmar eliminación
+                    </h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cancelar"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-2">¿Eliminar <strong data-eliminar-nombre>este registro</strong>?</p>
+                    <p class="small text-body-secondary mb-0">
+                        Se borra de la base de datos y no se puede deshacer.
+                    </p>
+                    <div class="alert alert-warning small py-2 mt-3 mb-0" role="alert" data-eliminar-detalle hidden></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-danger btn-sm" disabled>
+                        <i class="bi bi-trash3 me-1" aria-hidden="true"></i>Eliminar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Modal "Mi turno": los claims del JWT que gobierna la sesión del personal -->
     <div class="modal fade" id="modal-turno" tabindex="-1" aria-labelledby="modal-turno-titulo" aria-hidden="true"
         th:if="${turno}">
@@ -246,6 +276,7 @@
     <script th:src="@{/webjars/bootstrap/js/bootstrap.bundle.min.js}" defer></script>
     <script th:src="@{/js/admin.js}" defer></script>
     <script th:src="@{/js/turno.js}" defer></script>
+    <script th:src="@{/js/eliminar.js}" defer></script>
     <script th:src="@{/js/logistica.js}" defer></script>
     <script th:src="@{/js/impacto.js}" defer></script>
     <!-- Chart.js con versión fija e integridad (SRI): una versión nueva del CDN no cambia los gráficos

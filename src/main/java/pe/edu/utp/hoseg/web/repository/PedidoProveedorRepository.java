@@ -15,4 +15,7 @@ public interface PedidoProveedorRepository extends JpaRepository<PedidoProveedor
              order by pp.fecha desc
             """)
     List<PedidoProveedor> todosConDetalle();
+
+    /** Órdenes de un taller: si tiene alguna, no se puede borrar (historial del inventario). */
+    long countByProveedorId(Integer idProveedor);
 }

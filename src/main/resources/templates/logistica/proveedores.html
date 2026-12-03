@@ -100,6 +100,52 @@
             </section>
         </div>
 
+        <!-- Talleres registrados: borrado físico solo si el taller no tiene órdenes (LogisticaService) -->
+        <section class="hs-admin-card mb-4" aria-labelledby="titulo-talleres">
+            <div class="hs-card-head">
+                <div>
+                    <h2 id="titulo-talleres">Talleres registrados</h2>
+                    <p>Un taller sin órdenes se puede eliminar; uno con órdenes se conserva como historial.</p>
+                </div>
+            </div>
+            <div class="hs-table-scroll">
+                <table class="hs-admin-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Taller</th>
+                            <th scope="col">RUC</th>
+                            <th scope="col">Contacto</th>
+                            <th scope="col">Teléfono</th>
+                            <th scope="col">Órdenes</th>
+                            <th scope="col">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="pr : ${proveedores}"
+                            th:with="nOrdenes=${ordenesPorTaller.get(pr.id) ?: 0}">
+                            <td><strong th:text="${pr.nombreTaller}">Taller Textil Andino</strong></td>
+                            <td th:text="${pr.ruc ?: '—'}">20503644968</td>
+                            <td th:text="${pr.contacto ?: '—'}">Rosa Quispe</td>
+                            <td th:text="${pr.telefono ?: '—'}">987 654 321</td>
+                            <td class="hs-cell-strong" th:text="${nOrdenes}">0</td>
+                            <td>
+                                <button type="button" class="hs-admin-btn hs-admin-btn--ghost hs-admin-btn--sm text-danger"
+                                    data-bs-toggle="modal" data-bs-target="#modal-eliminar"
+                                    th:data-eliminar-url="@{/logistica/proveedores/{id}/eliminar(id=${pr.id})}"
+                                    th:data-eliminar-nombre="${pr.nombreTaller}"
+                                    th:data-eliminar-detalle="${nOrdenes > 0} ? |Este taller tiene ${nOrdenes} orden(es): el sistema no permitirá eliminarlo para no perder el historial.| : ''">
+                                    <i class="bi bi-trash3" aria-hidden="true"></i> Eliminar
+                                </button>
+                            </td>
+                        </tr>
+                        <tr th:if="${proveedores.isEmpty()}">
+                            <td colspan="6" class="hs-empty-row">No hay talleres registrados todavía.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
         <!-- 3. Historial de órdenes a talleres -->
         <section class="hs-admin-card">
             <div class="hs-card-head">
