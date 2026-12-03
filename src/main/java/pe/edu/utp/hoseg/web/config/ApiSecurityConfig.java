@@ -56,8 +56,10 @@ public class ApiSecurityConfig {
     @Order(0)
     SecurityFilterChain cadenaApi(HttpSecurity http, JwtAuthenticationConverter convertidor) throws Exception {
         http
+                // "/api/impacto/*/**" y no "/api/impacto/**": este último también atrapa
+                // GET /api/impacto?boleta=..., la consulta pública en JSON (ImpactoController).
                 .securityMatcher("/auth/**", "/api/personal/**", "/api/admin/**",
-                        "/api/logistica/**", "/api/impacto/**")
+                        "/api/logistica/**", "/api/impacto/*/**")
                 // API sin sesión ni cookies: el token viaja en la cabecera, no hay CSRF que
                 // proteger.
                 .csrf(csrf -> csrf.disable())

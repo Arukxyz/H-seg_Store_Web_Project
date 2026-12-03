@@ -1,9 +1,12 @@
 package pe.edu.utp.hoseg.web.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import pe.edu.utp.hoseg.web.config.TurnoJwtFilter;
 import pe.edu.utp.hoseg.web.dto.EnlaceNavegacion;
+import pe.edu.utp.hoseg.web.dto.TurnoPersonal;
 import pe.edu.utp.hoseg.web.service.CarritoService;
 import pe.edu.utp.hoseg.web.service.UrlImagen;
 
@@ -60,5 +63,14 @@ public class AtributosGlobales {
     @ModelAttribute("menuPrincipal")
     public List<EnlaceNavegacion> menuPrincipal() {
         return MENU_PRINCIPAL;
+    }
+
+    /**
+     * Turno del personal ya verificado por TurnoJwtFilter (null fuera del panel):
+     * cuenta regresiva y modal "Mi turno" de layout/admin.html.
+     */
+    @ModelAttribute("turno")
+    public TurnoPersonal turno(HttpServletRequest request) {
+        return (TurnoPersonal) request.getAttribute(TurnoJwtFilter.ATRIBUTO);
     }
 }
